@@ -124,6 +124,17 @@ Logging from a Claude chat: `log_attempt.py` takes attempts as JSON (see its doc
 
 `Launch Dashboard.command` and `Run Tracker Scan.command` create `venv/` on first run (Python 3.11+, or one made by mambaforge if none is installed). They read only the `ANTHROPIC_API_KEY`, `COACH_MODEL` and `PREP_CALENDAR_ICS_URL` lines from `~/.zshrc`. The scan launcher opens Chrome with `~/chrome-debug-profile` on port 9222. Put shortcuts on the Desktop with Finder's **Make Alias**. `icons/Set Icons.command` applies the ski-club icons.
 
+## System design
+
+The **System Design** tab works like the coding side.
+
+- **Study plan.** Pick a plan. The default is the dated *3-week Voleon plan* (Dec 4 to Dec 24, about an hour a night). The repo's eight roadmaps are also available. The tab shows tonight's step, with links and checkboxes, and a "done when" check. Earlier steps that are still open are listed too. Questions tick themselves when you log a session.
+- **Log a session.** Score yourself 1-4 (missed, partial, solid, strong) on each step of the 7-step interview framework. Also record the patterns you used, the patterns the walkthrough used that you didn't, what you missed, and a diagram link.
+- **Coach.** **Coach this session** (`design_coach.py`) grades the session against the framework's time budget and suggests a next question or drill, which goes on the design **Next up** list. It also works through the copy-paste export.
+- **Suggestions.** Questions are ranked by what's coming up in your plan, the patterns you've missed, what your interviewer's firm (or similar firms) asks, and weak past scores.
+
+Content comes from [Grokking System Design](https://github.com/design-gurus/grokking-system-design) by DesignGurus.io (CC BY 4.0). `scripts/import_grokking.py` extracts titles, one-line summaries, question metadata, company signature questions and roadmap steps into `design_content.json`, and links to the full pages on GitHub. To refresh, re-clone the repo and run the script. Custom plans live in `design_plans/*.json`.
+
 ## AI features
 
 All need `ANTHROPIC_API_KEY`.

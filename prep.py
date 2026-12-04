@@ -111,6 +111,14 @@ def init_prep_tables(con: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_attempts_at ON attempts(attempted_at);
         CREATE INDEX IF NOT EXISTS idx_interviews_at ON interviews(scheduled_at);
     """)
+    # Columns added after next_up first shipped: which list an item belongs to
+    # (coding / design) and the design session it came from.
+    cols = {r[1] for r in con.execute("PRAGMA table_info(next_up)")}
+    if "track" not in cols:
+        con.execute("ALTER TABLE next_up ADD COLUMN track TEXT NOT NULL DEFAULT 'coding'")
+    if "design_session_id" not in cols:
+        con.execute("ALTER TABLE next_up ADD COLUMN design_session_id INTEGER")
+    con.commit()
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -301,15 +309,22 @@ def normalize_drill(nd) -> Optional[dict]:
             "minutes": int(minutes) if isinstance(minutes, (int, float)) and minutes > 0 else None}
 
 
-def add_next_up(con, next_drill, attempt_id: Optional[int] = None) -> Optional[int]:
-    """Add a coach suggestion to the Next up list. Problems are matched to
-    NeetCode/LeetCode so they get a link; drills (and problems that don't
-    match) become description cards. Skips duplicates of an open item."""
+def add_next_up(con, next_drill, attempt_id: Optional[int] = None, track: str = "coding",
+                resolve=None, design_session_id: Optional[int] = None) -> Optional[int]:
+    """Add a coach suggestion to the Next up list. Coding problems are matched
+    to NeetCode/LeetCode so they get a link; drills become description cards.
+    `resolve(d) -> (url, category, difficulty) | None` replaces the coding
+    lookup (design.py passes one for its question catalog). Skips duplicates
+    of an open item on the same list."""
     d = normalize_drill(next_drill)
     if d is None:
         return None
     url = category = difficulty = None
-    if d["kind"] == "problem":
+    if d["kind"] == "problem" and resolve is not None:
+        hit = resolve(d)
+        if hit:
+            url, category, difficulty = hit
+    elif d["kind"] == "problem":
         hit = lookup_problem(con, d["problem_name"] or d["title"])
         if hit:
             url, category, _, difficulty = hit
@@ -318,17 +333,17 @@ def add_next_up(con, next_drill, attempt_id: Optional[int] = None) -> Optional[i
     minutes = d["minutes"] or (DEFAULT_MINUTES.get(difficulty or "", 25) if d["kind"] == "problem"
                                else DEFAULT_DRILL_MINUTES)
     dup = con.execute(
-        "SELECT id FROM next_up WHERE status='open' AND (problem_url=? OR lower(title)=lower(?))",
-        (url, d["title"]),
+        "SELECT id FROM next_up WHERE status='open' AND track=? AND (problem_url=? OR lower(title)=lower(?))",
+        (track, url, d["title"]),
     ).fetchone()
     if dup:
         return None
     cur = con.execute(
         """INSERT INTO next_up (created_at, attempt_id, kind, title, problem_url, category, difficulty,
-                                description, minutes)
-           VALUES (?,?,?,?,?,?,?,?,?)""",
+                                description, minutes, track, design_session_id)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
         (_now_local(), attempt_id, d["kind"], d["title"], url, category or "", difficulty,
-         d["description"], minutes),
+         d["description"], minutes, track, design_session_id),
     )
     con.commit()
     return cur.lastrowid
@@ -342,12 +357,27 @@ def set_next_up_status(con, item_id: int, status: str) -> None:
     con.commit()
 
 
+def _has_table(con, name: str) -> bool:
+    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+
+
 def _auto_complete_next_up(con) -> None:
     """An open item is done once you've worked on it after it was suggested:
-    a review of its link, or a logged attempt with the same name."""
-    rows = con.execute("SELECT id, created_at, problem_url, title FROM next_up WHERE status='open'").fetchall()
-    for item_id, created, url, title in rows:
+    a review of its link, a logged attempt with the same name, or (design) a
+    design session on the same question or title."""
+    designs = _has_table(con, "design_sessions")
+    rows = con.execute("SELECT id, created_at, problem_url, title, track FROM next_up WHERE status='open'").fetchall()
+    for item_id, created, url, title, track in rows:
         hit = None
+        if track == "design":
+            if designs:
+                slug = url.rsplit("/", 1)[-1][:-3] if url and url.endswith(".md") else None
+                hit = con.execute("SELECT 1 FROM design_sessions WHERE session_at>=? AND "
+                                  "(question_slug=? OR lower(title)=lower(?)) LIMIT 1",
+                                  (created, slug, title)).fetchone()
+            if hit:
+                con.execute("UPDATE next_up SET status='done', done_at=? WHERE id=?", (_now_local(), item_id))
+            continue
         if url:
             hit = con.execute("SELECT 1 FROM review_history WHERE problem_url=? AND reviewed_at>=? LIMIT 1",
                               (url, _local_to_utc(created))).fetchone()
@@ -359,14 +389,19 @@ def _auto_complete_next_up(con) -> None:
     con.commit()
 
 
-def load_next_up(con) -> pd.DataFrame:
-    """Open coach suggestions, oldest first, with the problem they came from."""
+def load_next_up(con, track: str = "coding") -> pd.DataFrame:
+    """Open coach suggestions for one list, oldest first, with the problem
+    or design session they came from."""
     _auto_complete_next_up(con)
+    if _has_table(con, "design_sessions"):
+        src, join = "COALESCE(a.problem_name, d.title)", "LEFT JOIN design_sessions d ON d.id = n.design_session_id"
+    else:
+        src, join = "a.problem_name", ""
     return pd.read_sql_query(
-        """SELECT n.*, a.problem_name AS from_problem
-           FROM next_up n LEFT JOIN attempts a ON a.id = n.attempt_id
-           WHERE n.status='open' ORDER BY n.created_at, n.id""",
-        con,
+        f"""SELECT n.*, {src} AS from_problem
+            FROM next_up n LEFT JOIN attempts a ON a.id = n.attempt_id {join}
+            WHERE n.status='open' AND n.track=? ORDER BY n.created_at, n.id""",
+        con, params=(track,),
     )
 
 

@@ -1,0 +1,5123 @@
+{
+ "source": {
+  "repo": "https://github.com/design-gurus/grokking-system-design",
+  "commit": "f253e95b53aadd371155af75e5f9dddd7f9b4229",
+  "date": "2026-11-22",
+  "attribution": "Adapted from Grokking System Design by DesignGurus.io, licensed under CC BY 4.0. Titles, summaries and plan steps extracted into JSON; full pages linked on GitHub."
+ },
+ "framework": [
+  {
+   "step": 1,
+   "name": "Requirements and scope",
+   "what": "Clarify functional and non-functional needs; agree what is in and out of scope",
+   "minutes": 5
+  },
+  {
+   "step": 2,
+   "name": "Estimation",
+   "what": "Back-of-the-envelope traffic, storage, and bandwidth",
+   "minutes": 3
+  },
+  {
+   "step": 3,
+   "name": "API",
+   "what": "Define the core endpoints",
+   "minutes": 4
+  },
+  {
+   "step": 4,
+   "name": "Data model",
+   "what": "Entities, relationships, and the store that fits the access patterns",
+   "minutes": 5
+  },
+  {
+   "step": 5,
+   "name": "High-level design",
+   "what": "Draw the main components and the request flow",
+   "minutes": 10
+  },
+  {
+   "step": 6,
+   "name": "Deep dive",
+   "what": "Go deep on one or two components the interviewer cares about",
+   "minutes": 13
+  },
+  {
+   "step": 7,
+   "name": "Bottlenecks and trade-offs",
+   "what": "Identify what breaks first at scale and how you would fix it",
+   "minutes": 5
+  }
+ ],
+ "patterns": {
+  "api-gateway": {
+   "title": "API gateway",
+   "summary": "A single entry point in front of your services that handles auth, rate limiting, routing, and other cross-cutting concerns once."
+  },
+  "backpressure": {
+   "title": "Backpressure",
+   "summary": "When a system cannot keep up, it must push back on its callers instead of buffering until it dies."
+  },
+  "batch-vs-stream-processing": {
+   "title": "Batch vs stream processing",
+   "summary": "Two ways to compute over large data: process accumulated data on a schedule, or process each event as it arrives."
+  },
+  "bloom-filters": {
+   "title": "Bloom filters",
+   "summary": "A small, fast structure that tells you an item is \"definitely not present\" or \"possibly present\", using very little memory."
+  },
+  "caching": {
+   "title": "Caching",
+   "summary": "Store the results of expensive work close to where they are needed, so repeated reads are fast and cheap."
+  },
+  "cap-theorem": {
+   "title": "CAP theorem",
+   "summary": "In a distributed system, when a network partition happens, you can keep either consistency or availability, not both."
+  },
+  "cdn": {
+   "title": "CDN (content delivery network)",
+   "summary": "A network of edge servers that cache content close to users, cutting latency and offloading your origin."
+  },
+  "checksums": {
+   "title": "Checksums",
+   "summary": "A small fingerprint computed from data, checked after transfer or storage to detect corruption."
+  },
+  "circuit-breaker": {
+   "title": "Circuit breaker",
+   "summary": "When a downstream dependency starts failing, stop calling it for a while and fail fast, so one sick service does not take down the whole system."
+  },
+  "consistency-models": {
+   "title": "Consistency models",
+   "summary": "The contract for what a read is allowed to return when data is replicated and being written concurrently."
+  },
+  "consistent-hashing": {
+   "title": "Consistent hashing",
+   "summary": "Distribute keys across nodes so that adding or removing a node moves as little data as possible."
+  },
+  "database-indexing": {
+   "title": "Database indexing",
+   "summary": "A data structure that lets the database find rows by a key without scanning the whole table."
+  },
+  "distributed-locking": {
+   "title": "Distributed locking",
+   "summary": "Mutual exclusion across machines: make sure at most one process in the whole system does a thing at a time."
+  },
+  "distributed-transactions": {
+   "title": "Distributed transactions: 2PC vs sagas",
+   "summary": "Keep one logical operation correct when it spans services that each own their own database."
+  },
+  "event-sourcing-cqrs": {
+   "title": "Event sourcing and CQRS",
+   "summary": "Store what happened as the source of truth, and build every view you need by replaying it."
+  },
+  "gossip-protocol": {
+   "title": "Gossip protocol",
+   "summary": "Nodes learn the state of a large cluster by periodically exchanging what they know with a few random peers."
+  },
+  "heartbeats": {
+   "title": "Heartbeats and failure detection",
+   "summary": "Nodes periodically say \"I'm alive\" so the system can tell a dead server from a slow one and react automatically."
+  },
+  "idempotency": {
+   "title": "Idempotency",
+   "summary": "Design operations so that doing them twice has the same effect as doing them once, making retries safe."
+  },
+  "leader-election": {
+   "title": "Leader election (leader and follower)",
+   "summary": "Pick one node to be in charge of a task or a data partition, and pick a new one automatically when it fails."
+  },
+  "load-balancing": {
+   "title": "Load balancing",
+   "summary": "Spread incoming traffic across multiple servers so no single one is overwhelmed, and so the system stays available when a server fails."
+  },
+  "logical-clocks": {
+   "title": "Logical clocks: Lamport and vector clocks",
+   "summary": "Order events across machines with counters, because wall clocks on different servers cannot be trusted to agree."
+  },
+  "long-polling-websockets-sse": {
+   "title": "Long polling vs WebSockets vs Server-Sent Events",
+   "summary": "Three ways to push real-time updates from server to client, from \"good enough\" to fully bidirectional."
+  },
+  "message-queues": {
+   "title": "Message queues",
+   "summary": "Put a buffer between producers and consumers so work can be processed asynchronously and the two sides scale independently."
+  },
+  "outbox-pattern": {
+   "title": "Outbox pattern",
+   "summary": "Publish events reliably by writing them to your own database first, then letting a relay push them out."
+  },
+  "proxies": {
+   "title": "Proxies",
+   "summary": "An intermediary server that sits between clients and servers, used for routing, security, caching, and hiding topology."
+  },
+  "quorum": {
+   "title": "Quorum",
+   "summary": "Require a minimum number of replicas to agree before a read or write counts, so the system stays correct when some nodes are down."
+  },
+  "rate-limiting": {
+   "title": "Rate limiting",
+   "summary": "Cap how many requests a client can make in a time window, to protect a service from overload and abuse."
+  },
+  "replication": {
+   "title": "Replication",
+   "summary": "Keep copies of data on multiple nodes so the system stays available when one fails, and so reads can scale."
+  },
+  "sharding-partitioning": {
+   "title": "Sharding and partitioning",
+   "summary": "Split a dataset across multiple machines so it can grow beyond what a single database can hold or serve."
+  },
+  "write-ahead-log": {
+   "title": "Write-ahead log (WAL)",
+   "summary": "Record every change to an append-only log before applying it, so a crash never loses acknowledged data."
+  }
+ },
+ "questions": {
+  "design-ad-click-aggregator": {
+   "title": "Design an ad click aggregator",
+   "summary": "Ingest a massive stream of ad click events and produce accurate, near real-time aggregated counts.",
+   "difficulty": null,
+   "key": "High-volume stream aggregation",
+   "section": "More systems",
+   "patterns": [
+    "idempotency",
+    "batch-vs-stream-processing",
+    "message-queues",
+    "backpressure",
+    "sharding-partitioning",
+    "replication",
+    "bloom-filters"
+   ]
+  },
+  "design-ai-agent-orchestration": {
+   "title": "Design an AI agent orchestration system",
+   "summary": "A platform that runs LLM agents: multi-step loops where a model plans, calls tools, observes results, and continues until a task completes.",
+   "difficulty": "Hard",
+   "key": "Durable workflows, tool sandboxing, budgets",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "write-ahead-log",
+    "idempotency",
+    "circuit-breaker"
+   ]
+  },
+  "design-airbnb": {
+   "title": "Design Airbnb",
+   "summary": "A marketplace to search listings by location and dates, view availability, and book without double-booking.",
+   "difficulty": null,
+   "key": "Geo search, no double-booking",
+   "section": "More systems",
+   "patterns": [
+    "cdn",
+    "sharding-partitioning",
+    "database-indexing",
+    "distributed-locking",
+    "outbox-pattern",
+    "caching",
+    "distributed-transactions",
+    "idempotency"
+   ]
+  },
+  "design-amazon-lambda": {
+   "title": "Design Amazon Lambda (serverless functions)",
+   "summary": "A platform that runs user functions on demand, scaling automatically, without users managing servers.",
+   "difficulty": null,
+   "key": "Serverless function execution",
+   "section": "More systems",
+   "patterns": []
+  },
+  "design-amazon-s3": {
+   "title": "Design Amazon S3 (object storage)",
+   "summary": "A durable, scalable object store: put, get, and delete large blobs by key, with very high durability.",
+   "difficulty": null,
+   "key": "Durable object storage",
+   "section": "More systems",
+   "patterns": [
+    "sharding-partitioning",
+    "checksums",
+    "heartbeats",
+    "replication",
+    "quorum"
+   ]
+  },
+  "design-amazon-shopping-cart": {
+   "title": "Design Amazon shopping cart",
+   "summary": "A cart that holds items per user, persists across devices and sessions, and feeds into checkout.",
+   "difficulty": null,
+   "key": "Always-available per-user cart",
+   "section": "More systems",
+   "patterns": [
+    "cap-theorem",
+    "logical-clocks",
+    "consistent-hashing",
+    "quorum",
+    "idempotency",
+    "caching",
+    "replication",
+    "consistency-models"
+   ]
+  },
+  "design-api-gateway": {
+   "title": "Design an API gateway",
+   "summary": "A single entry point in front of many backend services that handles routing, auth, and cross-cutting concerns.",
+   "difficulty": null,
+   "key": "Routing, auth, rate limiting",
+   "section": "More systems",
+   "patterns": [
+    "rate-limiting",
+    "load-balancing",
+    "circuit-breaker",
+    "idempotency",
+    "caching",
+    "api-gateway",
+    "proxies"
+   ]
+  },
+  "design-chatgpt": {
+   "title": "Design ChatGPT (LLM serving)",
+   "summary": "A service that serves a large language model to many users, streaming responses with low latency.",
+   "difficulty": null,
+   "key": "LLM inference serving, streaming",
+   "section": "More systems",
+   "patterns": []
+  },
+  "design-code-assistant": {
+   "title": "Design an AI code assistant (Copilot)",
+   "summary": "Serve code completions inside the editor at keystroke speed, grounded in the user's own repository.",
+   "difficulty": "Hard",
+   "key": "FIM completions, prefix caching, repo retrieval",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "caching"
+   ]
+  },
+  "design-code-deployment-system": {
+   "title": "Design a code deployment system",
+   "summary": "Build, distribute, and roll out application binaries to a large fleet of servers safely.",
+   "difficulty": null,
+   "key": "Artifact distribution, safe rollout",
+   "section": "More systems",
+   "patterns": [
+    "cdn",
+    "checksums",
+    "heartbeats",
+    "load-balancing",
+    "idempotency"
+   ]
+  },
+  "design-code-judging-system": {
+   "title": "Design a code judging system",
+   "summary": "Accept code submissions, run them against test cases in a sandbox, and return a verdict, safely and at scale.",
+   "difficulty": "Medium",
+   "key": "Sandboxing, queueing, security",
+   "section": "Advanced questions",
+   "patterns": [
+    "message-queues"
+   ]
+  },
+  "design-collaborative-whiteboard": {
+   "title": "Design a collaborative whiteboard (Miro)",
+   "summary": "A shared canvas where many users draw and edit shapes together in real time.",
+   "difficulty": null,
+   "key": "Real-time shared canvas",
+   "section": "More systems",
+   "patterns": [
+    "event-sourcing-cqrs",
+    "consistent-hashing",
+    "long-polling-websockets-sse",
+    "write-ahead-log",
+    "backpressure",
+    "heartbeats",
+    "load-balancing",
+    "idempotency"
+   ]
+  },
+  "design-discord": {
+   "title": "Design Discord",
+   "summary": "A community chat platform with servers, channels, real-time messaging, presence, and voice.",
+   "difficulty": null,
+   "key": "Servers, channels, real-time fan-out",
+   "section": "More systems",
+   "patterns": [
+    "consistent-hashing",
+    "heartbeats",
+    "sharding-partitioning",
+    "load-balancing",
+    "long-polling-websockets-sse",
+    "rate-limiting",
+    "idempotency"
+   ]
+  },
+  "design-distributed-cache": {
+   "title": "Design a distributed cache (like Redis)",
+   "summary": "An in-memory key-value cache spread across many nodes, for fast reads and reduced load on the data store.",
+   "difficulty": null,
+   "key": "Sharded in-memory cache, eviction",
+   "section": "More systems",
+   "patterns": [
+    "consistent-hashing",
+    "heartbeats",
+    "replication",
+    "leader-election",
+    "sharding-partitioning",
+    "caching"
+   ]
+  },
+  "design-distributed-job-scheduler": {
+   "title": "Design a distributed job scheduler (like Cron)",
+   "summary": "Run jobs at scheduled times or intervals across a fleet, reliably and exactly as intended.",
+   "difficulty": null,
+   "key": "Scheduling at scale, reliable firing",
+   "section": "More systems",
+   "patterns": [
+    "database-indexing",
+    "leader-election",
+    "message-queues",
+    "outbox-pattern",
+    "heartbeats",
+    "sharding-partitioning",
+    "distributed-locking",
+    "idempotency",
+    "backpressure"
+   ]
+  },
+  "design-distributed-message-queue": {
+   "title": "Design a distributed message queue",
+   "summary": "Build the queue itself: durable, ordered, high-throughput delivery of messages from producers to consumers.",
+   "difficulty": null,
+   "key": "Partitioned log, replication, delivery semantics",
+   "section": "More systems",
+   "patterns": [
+    "message-queues",
+    "write-ahead-log",
+    "replication",
+    "leader-election",
+    "idempotency",
+    "backpressure"
+   ]
+  },
+  "design-dropbox": {
+   "title": "Design Dropbox",
+   "summary": "A cloud storage service that stores files and syncs them across a user's devices, with sharing.",
+   "difficulty": "Hard",
+   "key": "Chunking, metadata, sync",
+   "section": "Core questions",
+   "patterns": []
+  },
+  "design-flash-sale-system": {
+   "title": "Design a flash sale system",
+   "summary": "Sell a limited quantity of items to a massive burst of concurrent buyers, without overselling.",
+   "difficulty": "Hard",
+   "key": "No oversell, spike control",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-food-delivery": {
+   "title": "Design a food delivery app (DoorDash)",
+   "summary": "A three-sided marketplace: customers order, restaurants cook, couriers deliver, and the system keeps all three in sync.",
+   "difficulty": null,
+   "key": "Order state machine, dispatch, live tracking",
+   "section": "More systems",
+   "patterns": [
+    "message-queues",
+    "idempotency",
+    "outbox-pattern"
+   ]
+  },
+  "design-gaming-leaderboard": {
+   "title": "Design a real-time gaming leaderboard",
+   "summary": "Rank tens of millions of players by score, update the ranking after every match, and read the top of the board cheaply.",
+   "difficulty": null,
+   "key": "Sorted sets, rank at scale",
+   "section": "More systems",
+   "patterns": [
+    "message-queues",
+    "sharding-partitioning",
+    "caching"
+   ]
+  },
+  "design-gmail": {
+   "title": "Design Gmail",
+   "summary": "An email service to send, receive, store, search, and organize mail at large scale.",
+   "difficulty": "Medium",
+   "key": "Mail storage, search, spam",
+   "section": "Advanced questions",
+   "patterns": [
+    "message-queues",
+    "database-indexing"
+   ]
+  },
+  "design-google-ads": {
+   "title": "Design Google Ads",
+   "summary": "An ad platform that selects and serves ads, tracks clicks, and bills advertisers accurately.",
+   "difficulty": null,
+   "key": "Ad auction, click tracking, budgets",
+   "section": "More systems",
+   "patterns": [
+    "sharding-partitioning",
+    "replication",
+    "idempotency",
+    "message-queues",
+    "caching"
+   ]
+  },
+  "design-google-calendar": {
+   "title": "Design Google Calendar",
+   "summary": "A calendar service with events, recurring events, invitations, reminders, and availability.",
+   "difficulty": "Medium",
+   "key": "Recurrence, timezones, reminders",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-google-docs": {
+   "title": "Design Google Docs",
+   "summary": "A collaborative document editor where many people edit the same document at once and see changes live.",
+   "difficulty": null,
+   "key": "Collaborative editing (OT/CRDT)",
+   "section": "More systems",
+   "patterns": [
+    "event-sourcing-cqrs",
+    "logical-clocks",
+    "consistent-hashing",
+    "sharding-partitioning",
+    "leader-election",
+    "write-ahead-log",
+    "long-polling-websockets-sse"
+   ]
+  },
+  "design-google-maps": {
+   "title": "Design Google Maps",
+   "summary": "Serve the map, compute routes, and estimate arrival times for a billion users.",
+   "difficulty": null,
+   "key": "Tiles, hierarchical routing, live ETA",
+   "section": "More systems",
+   "patterns": [
+    "cdn",
+    "sharding-partitioning",
+    "message-queues",
+    "batch-vs-stream-processing"
+   ]
+  },
+  "design-google-news": {
+   "title": "Design Google News",
+   "summary": "Aggregate articles from many sources, group them by story, rank them, and personalize a news feed.",
+   "difficulty": "Medium",
+   "key": "Ingestion, clustering, ranking",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-google-search": {
+   "title": "Design Google Search",
+   "summary": "Crawl the web, build an index, and return ranked results for a query within milliseconds.",
+   "difficulty": null,
+   "key": "Crawl, inverted index, ranking",
+   "section": "More systems",
+   "patterns": [
+    "database-indexing",
+    "sharding-partitioning",
+    "replication",
+    "load-balancing",
+    "caching",
+    "bloom-filters",
+    "batch-vs-stream-processing"
+   ]
+  },
+  "design-gpu-cluster-scheduler": {
+   "title": "Design a GPU cluster scheduler",
+   "summary": "The system that decides which ML jobs run on which GPUs: thousands of accelerators, training jobs that need hundreds of them at once, and inference that cannot wait.",
+   "difficulty": "Hard",
+   "key": "Gang scheduling, preemption, utilization",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "heartbeats",
+    "leader-election"
+   ]
+  },
+  "design-hotel-reservation": {
+   "title": "Design a hotel reservation system",
+   "summary": "Search rooms by city and dates, then book without double-booking, across a date range, at chain scale.",
+   "difficulty": null,
+   "key": "Counted inventory by date, no double-booking",
+   "section": "More systems",
+   "patterns": [
+    "caching",
+    "event-sourcing-cqrs",
+    "idempotency"
+   ]
+  },
+  "design-instagram": {
+   "title": "Design Instagram",
+   "summary": "A photo-sharing service where users post images, follow others, and see a feed of posts from people they follow.",
+   "difficulty": "Medium",
+   "key": "Sharding, caching, feed generation",
+   "section": "Core questions",
+   "patterns": [
+    "cdn",
+    "caching",
+    "sharding-partitioning",
+    "replication"
+   ]
+  },
+  "design-linkedin-connections": {
+   "title": "Design LinkedIn connections",
+   "summary": "A professional social graph with connection requests, degrees of connection, and the people graph.",
+   "difficulty": null,
+   "key": "Connection graph, degrees",
+   "section": "More systems",
+   "patterns": [
+    "sharding-partitioning",
+    "caching",
+    "replication",
+    "idempotency",
+    "outbox-pattern",
+    "consistency-models"
+   ]
+  },
+  "design-live-comment-streaming": {
+   "title": "Design a live comment streaming service (Twitch chat)",
+   "summary": "Broadcast a high-volume stream of live comments to many concurrent viewers in real time.",
+   "difficulty": null,
+   "key": "Massive real-time fan-out",
+   "section": "More systems",
+   "patterns": [
+    "consistent-hashing",
+    "rate-limiting",
+    "load-balancing",
+    "long-polling-websockets-sse",
+    "backpressure",
+    "message-queues",
+    "idempotency"
+   ]
+  },
+  "design-llm-gateway": {
+   "title": "Design an LLM gateway",
+   "summary": "One API in front of every model provider: routing, quotas, caching, failover, and a cost meter for every team.",
+   "difficulty": "Medium",
+   "key": "Routing, token quotas, failover, cost metering",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "api-gateway",
+    "circuit-breaker",
+    "rate-limiting",
+    "caching"
+   ]
+  },
+  "design-llm-inference-platform": {
+   "title": "Design an LLM inference platform",
+   "summary": "The serving layer behind a ChatGPT-style product: run large models on GPU fleets, stream tokens to millions of users, and keep cost per request sane.",
+   "difficulty": "Hard",
+   "key": "Continuous batching, KV cache, GPU utilization",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "rate-limiting",
+    "long-polling-websockets-sse"
+   ]
+  },
+  "design-metrics-monitoring": {
+   "title": "Design a metrics and monitoring system (like Datadog or Prometheus)",
+   "summary": "Collect, store, and query time-series metrics from many services, with dashboards and alerts.",
+   "difficulty": null,
+   "key": "Time-series ingestion, alerting",
+   "section": "More systems",
+   "patterns": [
+    "database-indexing",
+    "message-queues",
+    "sharding-partitioning",
+    "write-ahead-log",
+    "batch-vs-stream-processing",
+    "consistent-hashing",
+    "replication",
+    "heartbeats"
+   ]
+  },
+  "design-model-evaluation-pipeline": {
+   "title": "Design a model evaluation pipeline",
+   "summary": "A system that continuously measures model quality: run benchmark suites against model versions, compare candidates against production, and gate releases on the results.",
+   "difficulty": "Medium",
+   "key": "Batch eval runs, LLM-as-judge, release gating",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "message-queues",
+    "idempotency"
+   ]
+  },
+  "design-netflix": {
+   "title": "Design Netflix",
+   "summary": "A video streaming service that ingests, encodes, and streams video to a global audience, with browse and recommendations.",
+   "difficulty": "Hard",
+   "key": "CDN, encoding, recommendations",
+   "section": "Core questions",
+   "patterns": [
+    "cdn"
+   ]
+  },
+  "design-notification-system": {
+   "title": "Design a notification system",
+   "summary": "A service that sends notifications to users across multiple channels (push, email, SMS, in-app) reliably and at scale.",
+   "difficulty": "Medium",
+   "key": "Queues, fan-out, channels",
+   "section": "Core questions",
+   "patterns": [
+    "message-queues",
+    "rate-limiting"
+   ]
+  },
+  "design-payment-system": {
+   "title": "Design a payment system",
+   "summary": "Process payments reliably, without double-charging, with an accurate record of every transaction.",
+   "difficulty": "Hard",
+   "key": "Idempotency, ledger, reconciliation",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-people-you-may-know": {
+   "title": "Design \"People You May Know\" (Facebook)",
+   "summary": "Suggest people a user might know, primarily from mutual connections in the social graph.",
+   "difficulty": null,
+   "key": "Friends-of-friends graph",
+   "section": "More systems",
+   "patterns": [
+    "batch-vs-stream-processing",
+    "sharding-partitioning",
+    "bloom-filters",
+    "message-queues",
+    "caching"
+   ]
+  },
+  "design-proximity-service": {
+   "title": "Design a proximity service (Yelp)",
+   "summary": "Given a location, return nearby businesses, filtered and ranked, at read-heavy scale.",
+   "difficulty": null,
+   "key": "Geospatial indexing, two-step reads",
+   "section": "More systems",
+   "patterns": [
+    "database-indexing",
+    "replication",
+    "caching"
+   ]
+  },
+  "design-rag-pipeline": {
+   "title": "Design a RAG pipeline",
+   "summary": "A retrieval-augmented generation system: answer user questions over a private document corpus by retrieving relevant passages and feeding them to an LLM.",
+   "difficulty": "Medium",
+   "key": "Ingestion vs query paths, retrieval, grounding",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "batch-vs-stream-processing",
+    "message-queues",
+    "idempotency",
+    "caching"
+   ]
+  },
+  "design-rate-limiter": {
+   "title": "Design a rate limiter",
+   "summary": "A service that limits how many requests a client can make in a time window, shared across a fleet of servers.",
+   "difficulty": "Medium",
+   "key": "Token bucket, distributed counters",
+   "section": "Core questions",
+   "patterns": [
+    "rate-limiting"
+   ]
+  },
+  "design-recommendation-system": {
+   "title": "Design a recommendation system",
+   "summary": "Suggest relevant items (videos, products, posts) to each user, personalized and at scale.",
+   "difficulty": "Medium",
+   "key": "Candidate generation and ranking",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-reddit": {
+   "title": "Design Reddit",
+   "summary": "A community platform with subreddits, posts, nested comments, voting, and ranked feeds.",
+   "difficulty": "Medium",
+   "key": "Voting, ranking, nested comments",
+   "section": "Advanced questions",
+   "patterns": [
+    "sharding-partitioning",
+    "caching"
+   ]
+  },
+  "design-reminder-alert-system": {
+   "title": "Design a reminder and alert system",
+   "summary": "Fire reminders at their scheduled time, at scale, reliably, even for millions of pending reminders.",
+   "difficulty": "Hard",
+   "key": "Scheduling at scale, reliable firing",
+   "section": "Advanced questions",
+   "patterns": [
+    "message-queues"
+   ]
+  },
+  "design-semantic-search": {
+   "title": "Design semantic search (vector search)",
+   "summary": "A search service that matches by meaning rather than keywords: embed items and queries as vectors, then find nearest neighbors at scale.",
+   "difficulty": "Medium",
+   "key": "Embeddings, ANN indexes, filtered search",
+   "section": "AI and LLM systems",
+   "patterns": [
+    "sharding-partitioning",
+    "message-queues",
+    "replication",
+    "caching"
+   ]
+  },
+  "design-stock-exchange": {
+   "title": "Design a stock exchange",
+   "summary": "A trading system that matches buy and sell orders fairly, with very low latency and strict correctness.",
+   "difficulty": null,
+   "key": "Matching engine, order book",
+   "section": "More systems",
+   "patterns": [
+    "write-ahead-log",
+    "event-sourcing-cqrs",
+    "sharding-partitioning",
+    "leader-election",
+    "heartbeats",
+    "replication",
+    "idempotency",
+    "backpressure",
+    "rate-limiting"
+   ]
+  },
+  "design-ticketmaster": {
+   "title": "Design Ticketmaster",
+   "summary": "Sell seats to live events without ever selling the same seat twice, and survive the moment tickets go on sale.",
+   "difficulty": null,
+   "key": "Seat holds, no double-sell, on-sale spikes",
+   "section": "More systems",
+   "patterns": [
+    "idempotency",
+    "distributed-locking",
+    "caching",
+    "rate-limiting",
+    "message-queues"
+   ]
+  },
+  "design-tinyurl": {
+   "title": "Design TinyURL",
+   "summary": "A URL shortening service that turns a long URL into a short, unique alias and redirects users from the alias to the original.",
+   "difficulty": "Easy",
+   "key": "Hashing, caching, data modeling",
+   "section": "Core questions",
+   "patterns": [
+    "caching",
+    "replication",
+    "consistent-hashing",
+    "rate-limiting"
+   ]
+  },
+  "design-twitter": {
+   "title": "Design Twitter",
+   "summary": "A microblogging service where users post short messages (tweets) and see a timeline of tweets from accounts they follow.",
+   "difficulty": "Medium",
+   "key": "Fan-out, caching, timelines",
+   "section": "Core questions",
+   "patterns": [
+    "caching",
+    "sharding-partitioning",
+    "replication"
+   ]
+  },
+  "design-typeahead-autocomplete": {
+   "title": "Design typeahead / autocomplete",
+   "summary": "Suggest completions as a user types, ranked by popularity, with very low latency.",
+   "difficulty": null,
+   "key": "Prefix trie, popularity ranking",
+   "section": "More systems",
+   "patterns": [
+    "message-queues",
+    "batch-vs-stream-processing",
+    "replication",
+    "cdn",
+    "sharding-partitioning",
+    "caching",
+    "rate-limiting"
+   ]
+  },
+  "design-uber": {
+   "title": "Design Uber",
+   "summary": "A ride-hailing service that matches riders with nearby drivers in real time and tracks the trip.",
+   "difficulty": "Hard",
+   "key": "Geo-indexing, matching, streaming",
+   "section": "Core questions",
+   "patterns": [
+    "message-queues"
+   ]
+  },
+  "design-unique-id-generator": {
+   "title": "Design a unique ID generator",
+   "summary": "Generate globally unique IDs at high throughput, ideally roughly sortable by time, with no collisions.",
+   "difficulty": "Medium",
+   "key": "Snowflake-style distributed IDs",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-web-crawler": {
+   "title": "Design a web crawler",
+   "summary": "A system that systematically browses the web, fetching pages and following links, for example to build a search index.",
+   "difficulty": "Hard",
+   "key": "Frontier, dedup, politeness",
+   "section": "Core questions",
+   "patterns": [
+    "rate-limiting",
+    "bloom-filters"
+   ]
+  },
+  "design-whatsapp": {
+   "title": "Design WhatsApp",
+   "summary": "A real-time messaging service for one-to-one and group chats, with delivery status and presence.",
+   "difficulty": "Medium",
+   "key": "Connections, message delivery, presence",
+   "section": "Core questions",
+   "patterns": [
+    "message-queues"
+   ]
+  },
+  "design-youtube-likes-counter": {
+   "title": "Design a likes counter (YouTube)",
+   "summary": "Count likes for billions of items at very high write rates, with near real-time, approximately accurate reads.",
+   "difficulty": "Medium",
+   "key": "High-volume distributed counters",
+   "section": "Advanced questions",
+   "patterns": []
+  },
+  "design-youtube": {
+   "title": "Design YouTube",
+   "summary": "A video platform to upload, process, store, and stream videos to a global audience, with search and recommendations.",
+   "difficulty": null,
+   "key": "Video upload, transcoding, CDN streaming",
+   "section": "More systems",
+   "patterns": [
+    "cdn",
+    "sharding-partitioning",
+    "message-queues",
+    "backpressure",
+    "caching",
+    "replication",
+    "idempotency"
+   ]
+  },
+  "design-zoom": {
+   "title": "Design Zoom",
+   "summary": "Multi-party video calls that feel instant, worldwide, even on bad networks.",
+   "difficulty": null,
+   "key": "UDP media, SFU topology, regional cascades",
+   "section": "More systems",
+   "patterns": [
+    "load-balancing"
+   ]
+  }
+ },
+ "deep_dives": {
+  "aurora-cloud-native-database": {
+   "title": "Aurora: rethinking the database for the cloud",
+   "summary": "Amazon's cloud-native relational database, built on one idea: the log is the database, so replicate the log, not the pages."
+  },
+  "bigtable-wide-column-store": {
+   "title": "BigTable: a wide-column store",
+   "summary": "A table can hold petabytes of rows, and every read into it starts from one place: the row key."
+  },
+  "borg-kubernetes": {
+   "title": "Borg and Kubernetes: cluster management",
+   "summary": "Run every job in a datacenter on a shared pool of machines, and keep them running when machines die."
+  },
+  "cassandra-wide-column-db": {
+   "title": "Cassandra: a wide-column NoSQL database",
+   "summary": "A database with no leader at all: every node is equal, so any node can accept your write and any node can answer your read."
+  },
+  "chubby-distributed-locking": {
+   "title": "Chubby: a distributed locking service",
+   "summary": "Five machines run Paxos so that thousands of other machines can agree on one leader, one config value, and one address."
+  },
+  "dynamo-key-value-store": {
+   "title": "Dynamo: a distributed key-value store",
+   "summary": "A store that accepts your write even when the machines that own the key are down, then hands you two versions later."
+  },
+  "dynamodb-managed-nosql": {
+   "title": "DynamoDB: the managed database that never falls over",
+   "summary": "A table that answers in a few milliseconds whether it holds ten items or ten billion, because the service removed almost every knob."
+  },
+  "elasticsearch-lucene": {
+   "title": "Elasticsearch and Lucene: search internals",
+   "summary": "How full-text search actually works, from the inverted index up to a distributed search cluster."
+  },
+  "flink-stream-processing": {
+   "title": "Flink: stateful stream processing",
+   "summary": "Compute continuously over unbounded streams, keep large state, and still get correct results after a crash."
+  },
+  "gfs-distributed-file-system": {
+   "title": "GFS: the Google File System",
+   "summary": "Files of many gigabytes, written by appending and read from start to end, stored on cheap machines that are expected to break."
+  },
+  "hdfs-file-storage": {
+   "title": "HDFS: the Hadoop Distributed File System",
+   "summary": "One machine remembers where every block lives, a thousand machines hold the bytes, and nothing already written can be changed."
+  },
+  "hnsw-vector-search": {
+   "title": "HNSW and vector databases",
+   "summary": "Find the nearest vectors among billions, fast, by giving up the guarantee that they are exactly the nearest."
+  },
+  "kafka-distributed-messaging": {
+   "title": "Kafka: a distributed messaging system",
+   "summary": "Every event is written to disk and kept after it is read, which is why Kafka is fast and why you can replay last week."
+  },
+  "mapreduce-batch-processing": {
+   "title": "MapReduce: batch processing at scale",
+   "summary": "A job runs on a thousand machines for six hours, some of them die while it runs, and nobody has to wake up."
+  },
+  "memcached-at-facebook": {
+   "title": "Memcached at Facebook: caching at planet scale",
+   "summary": "A write here does not update the cache. It deletes the entry, and a short token decides which single client is allowed to refill it."
+  },
+  "raft-consensus": {
+   "title": "Raft: understandable consensus",
+   "summary": "Consensus cut into three parts you can hold in your head: elect one leader, copy its log, and never elect a leader that is missing a committed entry."
+  },
+  "redis-internals": {
+   "title": "Redis internals",
+   "summary": "How a single-threaded in-memory server serves a million operations a second, and what it does to survive a restart."
+  },
+  "spanner-global-sql": {
+   "title": "Spanner: globally consistent SQL",
+   "summary": "A database that reads physical clocks, admits how wrong they might be, and waits that error out before it says \"committed\"."
+  },
+  "zookeeper-coordination": {
+   "title": "ZooKeeper: coordination as a service",
+   "summary": "A tiny replicated file tree, kept in one strict order by a majority vote, that other systems use to decide who is in charge."
+  }
+ },
+ "cheat_sheets": {
+  "api-gateway-vs-load-balancer-vs-reverse-proxy": {
+   "title": "API gateway vs load balancer vs reverse proxy",
+   "summary": "Three parts that receive a request before your servers do: choose by the job each one performs, not by the product name."
+  },
+  "aws-vs-gcp-vs-azure": {
+   "title": "AWS vs GCP vs Azure: the service translation table",
+   "summary": "The same building block under three different names, so you can answer in whatever cloud the interviewer uses."
+  },
+  "b-tree-vs-lsm-tree": {
+   "title": "B-tree vs LSM tree",
+   "summary": "The two storage engine designs behind most databases: decide by whether the workload mostly reads or mostly writes."
+  },
+  "caching-strategies": {
+   "title": "Caching strategies",
+   "summary": "Five ways to keep a cache and a database consistent, and the one question that picks between them."
+  },
+  "common-mistakes": {
+   "title": "Common mistakes and anti-patterns",
+   "summary": "The errors that cost strong candidates the offer, and what to do instead of each one."
+  },
+  "communication-tips": {
+   "title": "Interview communication tips",
+   "summary": "How to sound like a senior engineer while you are still working the problem out."
+  },
+  "core-components": {
+   "title": "Core components reference",
+   "summary": "The building blocks you assemble in almost every design. What each one is, and when to reach for it."
+  },
+  "dynamodb-vs-mongodb": {
+   "title": "DynamoDB vs MongoDB",
+   "summary": "One question settles this: can you list every query before you design the schema?"
+  },
+  "estimation": {
+   "title": "Back-of-the-envelope estimation",
+   "summary": "The handful of numbers worth memorizing, and how to turn them into a size for any system."
+  },
+  "flashcards": {
+   "title": "System design flashcards",
+   "summary": "Question and answer cards over every core pattern, for finding the gaps in your recall."
+  },
+  "horizontal-vs-vertical-scaling": {
+   "title": "Horizontal vs vertical scaling",
+   "summary": "A bigger machine or more machines: decide by whether the tier holds state and by how much downtime the product allows."
+  },
+  "interview-framework": {
+   "title": "The system design interview framework",
+   "summary": "The seven steps of a 45 minute round, and how many minutes each one deserves."
+  },
+  "kafka-vs-kinesis-vs-pubsub": {
+   "title": "Kafka vs Kinesis vs Pub/Sub",
+   "summary": "Three managed streams compared by whose log it is, how capacity is billed, and whether you can replay."
+  },
+  "kafka-vs-rabbitmq-vs-sqs": {
+   "title": "Kafka vs RabbitMQ vs SQS",
+   "summary": "A log, a broker, or a managed queue: choose by what the consumer needs, not by brand."
+  },
+  "l4-vs-l7-load-balancing": {
+   "title": "L4 vs L7 load balancing",
+   "summary": "Does the balancer need to read the request to decide where it goes? That one question settles it."
+  },
+  "latency-numbers": {
+   "title": "Latency numbers: the one-page visual",
+   "summary": "Every latency worth knowing on one ladder, and the design rules that follow from it."
+  },
+  "mock-interview-walkthrough": {
+   "title": "A mock interview, annotated: two candidates, one question",
+   "summary": "One question answered twice, once as a no-hire and once as a hire, with notes on where each one earned or lost signal."
+  },
+  "monolith-vs-microservices": {
+   "title": "Monolith vs microservices",
+   "summary": "One deployable program or many small ones: decide by how many teams you have and whether any part must scale or deploy alone."
+  },
+  "non-functional-requirements": {
+   "title": "Non-functional requirements",
+   "summary": "What a system must *be*, not just what it must *do*. These are the qualities interviewers probe, and the constraints that shape every design decision."
+  },
+  "object-vs-block-vs-file-storage": {
+   "title": "Object vs block vs file storage",
+   "summary": "Three storage models: decide by how the data is accessed, as whole objects over HTTP, as a raw volume for a database, or as a shared directory tree."
+  },
+  "optimistic-vs-pessimistic-locking": {
+   "title": "Optimistic vs pessimistic locking",
+   "summary": "Two ways to stop concurrent writers from overwriting each other: decide by how often two writers change the same row at the same time."
+  },
+  "postgres-vs-dynamodb-vs-cassandra": {
+   "title": "PostgreSQL vs DynamoDB vs Cassandra",
+   "summary": "The SQL versus NoSQL argument made concrete, with three real stores and the access patterns each one fits."
+  },
+  "push-vs-pull-feeds": {
+   "title": "Push vs pull feeds",
+   "summary": "Pay for fan-out when the post is written, or when the feed is opened. Accounts with millions of followers decide it."
+  },
+  "rate-limiting-algorithms": {
+   "title": "Rate limiting algorithms",
+   "summary": "Five counting algorithms compared by the bursts they allow and the memory each client costs."
+  },
+  "redis-vs-memcached": {
+   "title": "Redis vs Memcached",
+   "summary": "A pure cache or a data structure server: decide by whether you need more than GET and SET."
+  },
+  "rest-vs-grpc-vs-graphql": {
+   "title": "REST vs gRPC vs GraphQL",
+   "summary": "Choose an API style by who the client is, and whether you control it."
+  },
+  "senior-vs-staff-expectations": {
+   "title": "Senior vs staff: how the same question is graded differently",
+   "summary": "The same question, graded differently by level, and what the interviewer listens for at each one."
+  },
+  "sessions-vs-jwt-vs-oauth": {
+   "title": "Sessions vs JWT vs OAuth",
+   "summary": "Sessions and JWTs are two ways to carry a logged-in identity, and OAuth is a protocol that can issue either: decide by how fast access must be revoked and by how many services verify the token."
+  },
+  "sharding-strategies": {
+   "title": "Sharding strategies",
+   "summary": "Five ways to map a row to a machine, and the query each one makes expensive."
+  },
+  "sql-vs-nosql": {
+   "title": "SQL vs NoSQL",
+   "summary": "Relational, document, key-value, or wide-column, chosen by the queries the product actually makes."
+  },
+  "strong-vs-eventual-consistency": {
+   "title": "Strong vs eventual consistency",
+   "summary": "Which read is allowed to be stale, and who would notice: the question that picks a consistency model."
+  },
+  "system-design-in-one-page": {
+   "title": "System design in one page",
+   "summary": "The whole framework, the key patterns, and the numbers, condensed. Bookmark this. Expand any line through the links."
+  },
+  "trade-offs": {
+   "title": "Trade-off decision guides",
+   "summary": "Interviews reward reasoning about trade-offs, not memorized answers. Here are the common \"X vs Y\" decisions and how to choose, each with a one-line answer you can say out loud."
+  },
+  "two-phase-commit-vs-saga": {
+   "title": "Two-phase commit vs saga",
+   "summary": "Two ways to change data in several services as one operation: decide by whether the business can accept a visible intermediate state."
+  },
+  "websockets-vs-sse-vs-long-polling": {
+   "title": "WebSockets vs SSE vs long polling",
+   "summary": "Choose a real-time transport by which way the messages travel, and how often."
+  }
+ },
+ "companies": {
+  "adobe": {
+   "title": "Adobe",
+   "signature": [
+    "Design a cloud document service: layered documents, versioning, sync, collaboration (model-first: operation logs over file overwrites)",
+    "Design an asset pipeline for multi-gigabyte files: chunked uploads, delta sync, preview generation",
+    "Design a generative AI feature at product scale: queuing, latency inside an interactive tool, cost control",
+    "LLD: a document editor's object model with undo/redo (the command-pattern question in its natural habitat)"
+   ],
+   "probes": [
+    "Document-model thinking: start with the data model, derive the architecture",
+    "Large-binary pragmatics: a one-pixel edit must not re-upload four gigabytes",
+    "Undo as a design constraint across every prompt"
+   ],
+   "questions": [
+    "design-google-docs",
+    "design-dropbox",
+    "design-collaborative-whiteboard"
+   ]
+  },
+  "affirm": {
+   "title": "Affirm",
+   "signature": [
+    "Design a loan repayment flow when the bank API is open only a few hours a day",
+    "Design an installment engine that schedules and collects payments",
+    "Design a double entry transaction ledger",
+    "Design real time fraud detection on payment streams",
+    "Design an experimentation platform for A/B testing"
+   ],
+   "probes": [
+    "Double entry thinking, where every money movement has a matching source and destination",
+    "What a timed out bank call does on retry, and which failures land in a dead letter queue for human review",
+    "The consistency split: strict for balances, bounded and visible delay for analytics",
+    "Reconciliation against partner records, plus metrics such as queue depth, window utilization, and mismatch count"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-distributed-job-scheduler",
+    "design-distributed-message-queue"
+   ]
+  },
+  "airbnb": {
+   "title": "Airbnb",
+   "signature": [
+    "Design listing search with filters, ranking, and map views",
+    "Design the booking system: calendar consistency, holds, and payments",
+    "Design reviews and trust/fraud systems for a two-sided market"
+   ],
+   "probes": [
+    "Booking correctness: the double-book is the cardinal failure",
+    "Search relevance versus freshness tradeoffs",
+    "Host-and-guest framing of every decision"
+   ],
+   "questions": [
+    "design-airbnb"
+   ]
+  },
+  "airtable": {
+   "title": "Airtable",
+   "signature": [
+    "Design a collaborative spreadsheet-database",
+    "Design real-time sync for many editors of the same table",
+    "Make a 100,000 row table fast in the browser",
+    "Design a formula engine that recomputes only the affected cells",
+    "Design permissions and sharing across bases, workspaces, and collaborator roles"
+   ],
+   "probes": [
+    "Whether the data model supports user-defined fields, types, and views as data",
+    "Whether every editor converges to the same final state, including ordering a field deletion against edits to that field",
+    "Whether the design stays fast at large row counts, with clients loading a window of rows instead of everything",
+    "How you react to the added constraint: what changes, what survives, and which option you rejected"
+   ],
+   "questions": [
+    "design-google-docs",
+    "design-collaborative-whiteboard"
+   ]
+  },
+  "amd": {
+   "title": "AMD",
+   "signature": [
+    "Design a memory allocator with fixed-size pools and alignment rules",
+    "Design a ring buffer between a CPU and a device",
+    "Design a caching layer for a graphics driver",
+    "Design the driver architecture for a new GPU feature",
+    "Design GPU context switching or a virtual memory system"
+   ],
+   "probes": [
+    "A correct hardware model: cache lines, the cost of memory bandwidth, why copies are expensive",
+    "Interfaces before internals, which also makes the coding portion faster",
+    "Concurrency and failure handling: device resets, racing threads, full buffers, memory ordering",
+    "Arithmetic on your own design (buffer size against command rate) and how you would test for wrap-around and ordering bugs"
+   ],
+   "questions": [
+    "design-distributed-message-queue",
+    "design-distributed-cache",
+    "design-gpu-cluster-scheduler"
+   ]
+  },
+  "anduril": {
+   "title": "Anduril",
+   "signature": [
+    "Design a sensor fusion pipeline that survives a ten-minute link drop",
+    "Design fleet coordination for autonomous assets with intermittent connectivity",
+    "Design command-and-control with exactly-once semantics over unreliable links"
+   ],
+   "probes": [
+    "Degraded-operation design as the default, stated first",
+    "Delivery semantics with judgment: telemetry tolerates loss, commands tolerate neither loss nor duplication",
+    "The operator's view: confident-but-stale is the worst possible output"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-reminder-alert-system"
+   ]
+  },
+  "anthropic": {
+   "title": "Anthropic",
+   "signature": [
+    "Design an inference batching system for a single GPU that processes up to 100 inputs per batch while users wait synchronously (the most-reported prompt)",
+    "Scale that batching design to a fleet of GPUs with routing, capacity tracking, and mid-batch failover",
+    "Design an LLM token-generation service handling ~100,000 requests per second",
+    "Design a distributed search system over ~1B documents at ~1M queries per second"
+   ],
+   "probes": [
+    "Requirements discipline: extract latency targets and throughput numbers before drawing boxes",
+    "Failure modes raised unprompted: GPU dies mid-batch, retries need idempotency, bounded queues with backpressure",
+    "Comfort decomposing an unsolved problem instead of pattern-matching a memorized architecture"
+   ],
+   "questions": [
+    "design-chatgpt",
+    "design-distributed-job-scheduler"
+   ]
+  },
+  "apple": {
+   "title": "Apple",
+   "signature": [
+    "Design a photo or media sync service across devices",
+    "Design a messaging or notification system at consumer scale",
+    "Design services where privacy and on-device processing shape the architecture"
+   ],
+   "probes": [
+    "Privacy as a design input, not a disclaimer",
+    "Detail-level correctness: sync conflicts, offline behavior, battery and bandwidth budgets",
+    "Clean, defensible tradeoffs over encyclopedic coverage"
+   ],
+   "questions": [
+    "design-dropbox",
+    "design-whatsapp"
+   ]
+  },
+  "atlassian": {
+   "title": "Atlassian",
+   "signature": [
+    "Design an issue tracker: workflows, permissions, and search at tenant scale",
+    "Design real-time collaborative editing for documents",
+    "Design a webhooks and integrations platform"
+   ],
+   "probes": [
+    "Multi-tenancy and permission models as first constraints",
+    "Search over user-defined content",
+    "Practical evolution: designs that absorb requirement changes"
+   ],
+   "questions": [
+    "design-google-docs",
+    "design-notification-system"
+   ]
+  },
+  "block-square": {
+   "title": "Block (Square)",
+   "signature": [
+    "Design a peer-to-peer transfer system that feels instant to users",
+    "Design the pipeline from a card payment at a Square reader to the merchant's balance",
+    "Design a fraud detection service that flags suspicious transactions in near real time",
+    "Design the ledger that tracks every balance change",
+    "Design a reconciliation job that compares internal records against bank records"
+   ],
+   "probes": [
+    "A unique key on every payment request, and duplicate requests rejected rather than charged again",
+    "Saying which parts of the design need strong consistency, since balances cannot serve stale reads",
+    "Append-only history for auditability, with editing or deleting records treated as a defect",
+    "Handling external card networks and banks that time out: retries, pending states, a queue for stuck transactions, and what the user sees while waiting"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-api-gateway",
+    "design-notification-system"
+   ]
+  },
+  "bloomberg": {
+   "title": "Bloomberg",
+   "signature": [
+    "Design market-data distribution to hundreds of thousands of Terminal subscribers with per-user entitlements",
+    "Design a price-alert system at Bloomberg scale",
+    "Design news ingestion: thousands of sources, dedup, entity tagging, seconds from wire to screen"
+   ],
+   "probes": [
+    "Conflation literacy: coalescing latest-value per instrument to consumer-appropriate rates",
+    "Failure handling as the second half of every answer, with staleness always visible",
+    "Entitlements as architecture, checked at scale without becoming the bottleneck"
+   ],
+   "questions": [
+    "design-stock-exchange",
+    "design-google-news"
+   ]
+  },
+  "booking-com": {
+   "title": "Booking.com",
+   "signature": [
+    "Design hotel search with location, dates, and filters",
+    "Design the booking flow so two users cannot book the same room",
+    "Design a pricing service where prices move with demand and currency",
+    "Design a notification service for reservations",
+    "Design a review system"
+   ],
+   "probes": [
+    "Consistency boundaries: strong for bookings and payments, eventual for search and reviews",
+    "Estimates spoken out loud: queries per second and storage size",
+    "The stale-search trade-off, paired with a live availability check and re-verification at checkout",
+    "Degradation plans when pricing is slow or a region fails, plus write-path skew on a few popular properties"
+   ],
+   "questions": [
+    "design-hotel-reservation",
+    "design-ticketmaster",
+    "design-payment-system",
+    "design-airbnb"
+   ]
+  },
+  "boston-dynamics": {
+   "title": "Boston Dynamics",
+   "signature": [
+    "Design the cloud side for a fleet of inspection robots across customer sites",
+    "Design ingestion, storage, and review tools for heavy robot sensor data and video",
+    "Design the on-robot split of perception, planning, and control",
+    "Design event ordering when robot clocks drift"
+   ],
+   "probes": [
+    "Latency, bandwidth, and reliability assumptions stated early, with numbers",
+    "A clean split between what must run on the robot and what can run in the cloud",
+    "Degraded modes: what the robot does when the network, a sensor, or the cloud fails",
+    "Depth in robotics fundamentals over breadth of web components"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-distributed-job-scheduler",
+    "design-amazon-s3"
+   ]
+  },
+  "brex": {
+   "title": "Brex",
+   "signature": [
+    "Design a card authorization system that approves or declines in about a second",
+    "Design a transaction ledger with full auditability",
+    "Design a fraud detection pipeline over transaction streams",
+    "Design a payment API with rate limits and safe retries",
+    "Design a rewards or pay later service"
+   ],
+   "probes": [
+    "A strongly consistent balance check while analytics is allowed to update later, stated as a deliberate choice",
+    "Idempotency keys so a retried authorization cannot approve twice",
+    "Fallback behavior when the fraud scorer is slow: a simple rule instead of a timeout",
+    "Operational detail: decision latency, decline rate, and the alert that fires when the fraud service fails"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-rate-limiter",
+    "design-metrics-monitoring"
+   ]
+  },
+  "bytedance-tiktok": {
+   "title": "ByteDance / TikTok",
+   "signature": [
+    "Design the For You feed serving path: interaction pipelines, candidate generation, ranking under 100ms",
+    "Design massive video upload and transcoding with moderation in the pipeline",
+    "Design live-streaming comment infrastructure for millions of concurrent viewers"
+   ],
+   "probes": [
+    "Hot-key instincts: one video attracting a meaningful share of global traffic within minutes",
+    "Feed decomposition: cheap candidates, expensive ranking, feature freshness",
+    "Explicit tradeoff defense with quantitative reasoning"
+   ],
+   "questions": [
+    "design-recommendation-system",
+    "design-live-comment-streaming",
+    "design-youtube"
+   ]
+  },
+  "canva": {
+   "title": "Canva",
+   "signature": [
+    "Design the export/render service: deterministic rendering, queue fairness, the Monday-morning burst",
+    "Design the media processing pipeline: transcode fleets, progress surfacing, AI enhancements",
+    "Design template search and recommendation with seasonal surges"
+   ],
+   "probes": [
+    "Async pipelines with honest progress for the watching user",
+    "One-renderer determinism: exports must match the editor exactly",
+    "Cacheable-versus-personalized layers in consumer search"
+   ],
+   "questions": [
+    "design-youtube",
+    "design-typeahead-autocomplete"
+   ]
+  },
+  "capital-one": {
+   "title": "Capital One",
+   "signature": [
+    "Design real-time fraud scoring inside the authorization window, with model governance (shadow scoring, staged ramp)",
+    "Design a credit decisioning system where adverse-action explainability constrains the architecture",
+    "Design payment processing with regulator-walkable audit trails"
+   ],
+   "probes": [
+    "Security and compliance as design inputs: encryption, tokenization, retention, stated in a structured pass",
+    "Consistency partitioned deliberately: strong where money lives, relaxed where it does not",
+    "The business dial: thresholds and tradeoffs priced in dollars"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-ad-click-aggregator"
+   ]
+  },
+  "cerebras": {
+   "title": "Cerebras",
+   "signature": [
+    "Design a fast inference API that protects a very high token rate",
+    "Design a data pipeline that keeps a very fast machine from sitting idle",
+    "Design job scheduling across a small pool of expensive machines",
+    "Design telemetry and monitoring for a fleet where every idle hour is lost money",
+    "Design the memory movement and batching path, for systems software roles"
+   ],
+   "probes": [
+    "Latency budgets stated per stage and then checked against the target",
+    "Reasoning about scarcity rather than assuming servers can be added freely",
+    "Hardware awareness: showing that keeping the machine busy decides the design",
+    "Failure planning when one machine is a large share of total capacity"
+   ],
+   "questions": [
+    "design-llm-inference-platform",
+    "design-gpu-cluster-scheduler",
+    "design-llm-gateway",
+    "design-metrics-monitoring"
+   ]
+  },
+  "chime": {
+   "title": "Chime",
+   "signature": [
+    "Design mobile check deposit where clearing takes days and can fail",
+    "Design money movement between accounts that happens exactly once",
+    "Design a buy now, pay later installment service",
+    "Design deposit, low balance, and suspicious activity alerts",
+    "Design fraud scoring that does not slow normal transactions"
+   ],
+   "probes": [
+    "Balances derived from an append-only ledger instead of one balance column that concurrent updates corrupt",
+    "A deposit record with explicit states (submitted, under review, pending, cleared, rejected) that every later step moves forward",
+    "Duplicate detection when the same check is photographed twice, possibly from different devices",
+    "The pending experience: what the member sees while waiting, and what support can answer about where the money is"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-notification-system",
+    "design-distributed-job-scheduler"
+   ]
+  },
+  "cisco": {
+   "title": "Cisco",
+   "signature": [
+    "Design a device telemetry collection pipeline",
+    "Design a service that configures and monitors thousands of network devices",
+    "Design a backend service that keeps working when servers or links fail",
+    "Design a messaging service",
+    "Design a URL shortener"
+   ],
+   "probes": [
+    "A clear order: requirements, estimates, architecture, then depth on one part",
+    "Rough math on devices, messages per second, and retention before any deep dive",
+    "Follow-up answers one layer deeper, such as collector behavior during a network partition",
+    "Reasoning spoken while drawing, since silence or a copied design is the common failure"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-distributed-message-queue",
+    "design-tinyurl"
+   ]
+  },
+  "citadel": {
+   "title": "Citadel",
+   "signature": [
+    "Design a real-time order book: single-writer per instrument, allocation-free hot paths, snapshot-plus-journal recovery",
+    "Design a market data normalizer: A/B feed arbitration, gap detection, downstream staleness signaling",
+    "Latency-budget redesigns: take a 500-microsecond pipeline under 50"
+   ],
+   "probes": [
+    "Mechanical sympathy: cache lines, allocation, kernel bypass, lock-free reasoning",
+    "The single-writer mindset: avoid coordination rather than manage it",
+    "Speed-versus-safety tradeoffs named and engineered, not waved at"
+   ],
+   "questions": [
+    "design-stock-exchange"
+   ]
+  },
+  "cloudflare": {
+   "title": "Cloudflare",
+   "signature": [
+    "Design a CDN or global edge network with cache hierarchies and invalidation",
+    "Design DDoS mitigation or a global rate limiter",
+    "Design DNS or proxy infrastructure at internet scale"
+   ],
+   "probes": [
+    "Anycast, edge-versus-origin, and protocol fluency",
+    "Graceful degradation under attack-scale load",
+    "Blast-radius thinking for systems the internet depends on"
+   ],
+   "questions": [
+    "design-api-gateway",
+    "design-rate-limiter"
+   ]
+  },
+  "cohere": {
+   "title": "Cohere",
+   "signature": [
+    "Design multi-tenant model serving with tier guarantees, noisy-neighbor protection, and utilization economics",
+    "Design a RAG platform where evaluation (golden sets, regression gates) is core architecture",
+    "Design fine-tuning as a product: training orchestration, model registry, rollback across hundreds of customer fine-tunes"
+   ],
+   "probes": [
+    "KV-cache capacity math: concurrent streams x context length as the real formula",
+    "Tenant isolation including the subtle leak paths: caches, logs, fine-tunes",
+    "Deployment-constraint judgment for customer-controlled infrastructure"
+   ],
+   "questions": [
+    "design-chatgpt",
+    "design-rate-limiter"
+   ]
+  },
+  "confluent": {
+   "title": "Confluent",
+   "signature": [
+    "Design a message queue or event log",
+    "Design a real time analytics pipeline that feeds dashboards within seconds",
+    "Design a durable, queryable audit trail",
+    "Design event driven microservices that communicate through streams"
+   ],
+   "probes": [
+    "Scale, ordering needs, and retention asked about before any boxes are drawn",
+    "Precise use of partition, replication, leader and follower, and delivery guarantee",
+    "Failure reasoning per component: what breaks, and what the client sees",
+    "Honest trade-offs on durability against latency and ordering against parallelism"
+   ],
+   "questions": [
+    "design-distributed-message-queue",
+    "design-ad-click-aggregator",
+    "design-metrics-monitoring"
+   ]
+  },
+  "cursor": {
+   "title": "Cursor (Anysphere)",
+   "signature": [
+    "Design the context retrieval system: select what the model sees from a million-line repo, inside a token budget, in tens of milliseconds",
+    "Design Tab-prediction serving: sub-100ms budgets, speculative execution, aggressive caching, small-model economics",
+    "Design streaming completion into a live document (user edits mid-stream; cancel or rebase)",
+    "Design codebase indexing with incremental updates on every edit and privacy boundaries"
+   ],
+   "probes": [
+    "Perceptually anchored latency budgets, spent stage by stage",
+    "Cost-per-keystroke discipline: when not to call the model at all",
+    "Retrieval ranking under a budget: what earns its tokens"
+   ],
+   "questions": [
+    "design-typeahead-autocomplete",
+    "design-google-docs"
+   ]
+  },
+  "d-e-shaw": {
+   "title": "D. E. Shaw",
+   "signature": [
+    "Design a market data pipeline that collects, cleans, and stores data for researchers",
+    "Design an order management service",
+    "Design a risk check that sits before orders reach an exchange",
+    "Design a system that runs thousands of research jobs and manages their resources",
+    "Design the failure path when a feed stops or two systems disagree"
+   ],
+   "probes": [
+    "Estimation out loud: events per second, bytes per event, storage per year, with honest arithmetic",
+    "Splitting the live path from the durable history path instead of one system serving both goals",
+    "Correctness machinery: sequence gaps, replay, deduplication on write, and daily reconciliation against the source",
+    "Acknowledged uncertainty, since candidates report that confident bluffing is detected and penalized"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-stock-exchange",
+    "design-ad-click-aggregator"
+   ]
+  },
+  "databricks": {
+   "title": "Databricks",
+   "signature": [
+    "A deceptively simple product prompt that expands (reported example: a cheapest-book-finder aggregating flaky distributor APIs)",
+    "Design a large-scale ETL or streaming pipeline with exactly-once semantics and backpressure",
+    "Design a versioned table store or metadata service (transaction logs, snapshot isolation, compaction)",
+    "Design multi-tenant compute with noisy-neighbor control and fair scheduling"
+   ],
+   "probes": [
+    "Depth on demand: do not draw boxes you cannot open",
+    "Data correctness under failure: recomputable work, idempotent writes, honest exactly-once talk",
+    "Performance mechanics: what gets shuffled, what is CPU versus I/O bound, what you would measure"
+   ],
+   "questions": [
+    "design-ad-click-aggregator",
+    "design-distributed-job-scheduler"
+   ]
+  },
+  "deel": {
+   "title": "Deel",
+   "signature": [
+    "Design a payout system that pays thousands of contractors in different currencies",
+    "Design a monthly payroll run that executes across many countries",
+    "Design an integration platform that syncs with providers through APIs and webhooks",
+    "Design contract and payment history storage so every change is traceable"
+   ],
+   "probes": [
+    "A double-entry ledger as the source of truth, with balances computed rather than stored and edited",
+    "The payout modeled as a state machine, with an idempotency key on every provider call",
+    "Reconciliation against provider reports, and the words audit trail given a place in the diagram",
+    "Structured, time-boxed answers with version-one cuts named early, since coding shares the session"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-distributed-job-scheduler",
+    "design-api-gateway"
+   ]
+  },
+  "discord": {
+   "title": "Discord",
+   "signature": [
+    "Design chat message delivery across server sizes: naive broadcast below a threshold, interest-managed above it",
+    "Design presence and activity status with coalescing (loss-tolerant, cheap, enormous)",
+    "Design voice infrastructure: regional SFU-style servers, failover mid-conversation",
+    "Design message storage for the trillion-message problem"
+   ],
+   "probes": [
+    "The fan-out asymmetry handled explicitly with a threshold argument",
+    "Connection-state realism: gateways, resume semantics, reconnect storms",
+    "Ephemeral-versus-durable guarantees assigned per data class"
+   ],
+   "questions": [
+    "design-discord",
+    "design-whatsapp",
+    "design-live-comment-streaming"
+   ]
+  },
+  "docker": {
+   "title": "Docker",
+   "signature": [
+    "Design a container registry",
+    "Design a build service that runs untrusted jobs safely",
+    "Design centralized logging for thousands of microservice containers",
+    "Compare a monolith and microservices for a given product",
+    "Design rate limiting and caching for a public API"
+   ],
+   "probes": [
+    "Estimates of storage, bandwidth, and request rates offered without being asked",
+    "Splitting strongly consistent metadata from cacheable blob storage, and saying why",
+    "Failure handling for partial uploads and region loss",
+    "Plain spoken structure, which counts at a remote-first company"
+   ],
+   "questions": [
+    "design-amazon-s3",
+    "design-dropbox",
+    "design-metrics-monitoring",
+    "design-code-deployment-system"
+   ]
+  },
+  "doordash": {
+   "title": "DoorDash",
+   "signature": [
+    "Design order assignment and dispatch: which Dasher gets which order, weighing distance, batching, and earnings",
+    "Design real-time ETA computation through the physical pipeline (restaurant prep, travel, handoff)",
+    "Design Dasher pay: layered rules turned into a correct, auditable calculation"
+   ],
+   "probes": [
+    "Three-sided tradeoffs: consumer latency versus Dasher efficiency versus merchant success",
+    "Messy real-world rules translated into clean, testable logic",
+    "Marketplace health metrics: completion rate, lateness, acceptance"
+   ],
+   "questions": [
+    "design-uber",
+    "design-flash-sale-system"
+   ]
+  },
+  "dropbox": {
+   "title": "Dropbox",
+   "signature": [
+    "Design a file sync service",
+    "Design storage for very large amounts of data at low cost",
+    "Design folder sharing and permissions that stay correct everywhere",
+    "Design a metadata store for billions of files, versions, and folder structures",
+    "Design deduplication so identical content is stored only once"
+   ],
+   "probes": [
+    "Structure: requirements, scale estimates, high-level design, then depth on one or two parts",
+    "The simplest design that meets the requirements, with each added component justified",
+    "Conflict handling for offline edits, never a claim that conflicts cannot happen",
+    "Failure modes named first, such as hot metadata partitions, huge shared folders, and notification storms after an outage"
+   ],
+   "questions": [
+    "design-dropbox",
+    "design-amazon-s3",
+    "design-notification-system"
+   ]
+  },
+  "duolingo": {
+   "title": "Duolingo",
+   "signature": [
+    "Design the streak system",
+    "Design the reminder and notification timing platform",
+    "Design the experimentation platform",
+    "Design lesson delivery and cross-device progress sync",
+    "Design personalization serving for exercise difficulty"
+   ],
+   "probes": [
+    "Idempotent, timezone-safe activity recording, with the stated asymmetry that a wrongly broken streak costs more than a wrongly preserved one",
+    "Consumer write patterns anchored in real rhythms (evening peak, per-timezone midnight evaluation) instead of uniform averages",
+    "Clean experiment surfaces built into the design, since notification timing and streak mechanics both exist to be tested",
+    "Offline-first mobile reality: local progress, sync reconciliation, and a no-lost-work invariant"
+   ],
+   "questions": [
+    "design-notification-system",
+    "design-reminder-alert-system",
+    "design-recommendation-system",
+    "design-ad-click-aggregator"
+   ]
+  },
+  "ebay": {
+   "title": "eBay",
+   "signature": [
+    "Design a bidding system for a live auction",
+    "Design product search and a recommendation feed for the marketplace",
+    "Design checkout and seller payout",
+    "Design a fraud detection pipeline",
+    "Design a clickstream pipeline or a feature flag service"
+   ],
+   "probes": [
+    "Capacity numbers on demand: bids per second, storage per day, cache size, server count",
+    "Where strong consistency is required (bids, payments) versus where eventual is fine (view counts, search freshness)",
+    "Failure plans stated without being asked: cache dies, one shard runs slow",
+    "Hot-item skew, meaning one popular auction overloading a single shard, raised before the interviewer raises it"
+   ],
+   "questions": [
+    "design-flash-sale-system",
+    "design-ticketmaster",
+    "design-amazon-shopping-cart",
+    "design-payment-system"
+   ]
+  },
+  "elastic": {
+   "title": "Elastic",
+   "signature": [
+    "Design a log search system for thousands of services",
+    "Design full-text search with ranked, relevant results",
+    "Design a metrics and alerting pipeline",
+    "Design autocomplete that responds in milliseconds",
+    "Design cluster sharding and replication that survives node failure"
+   ],
+   "probes": [
+    "Volume, query rate, and latency numbers estimated before any design",
+    "Recognizing that logs are write-heavy and time-ordered, and using time-based indices for it",
+    "Failure paths described unprompted: dead node, slow indexer, traffic spike, recovery",
+    "Explaining the inverted index or sharding so a non-specialist could follow"
+   ],
+   "questions": [
+    "design-typeahead-autocomplete",
+    "design-google-search",
+    "design-metrics-monitoring",
+    "design-distributed-message-queue"
+   ]
+  },
+  "elevenlabs": {
+   "title": "ElevenLabs",
+   "signature": [
+    "Design a customer-support voice agent: the STT-LLM-TTS chain inside a ~700ms first-audio budget, with interruption handling",
+    "Design streaming text-to-speech serving with latency tiers and per-voice caching",
+    "Design dubbing at scale: batch media pipelines with audio quality gates",
+    "Design voice cloning infrastructure with consent verification and provenance as product"
+   ],
+   "probes": [
+    "Latency arithmetic for conversation, with stages overlapped through streaming",
+    "Product-system integration: UX moments driving system properties and vice versa",
+    "Founder sequencing: the two-week slice that tests the core risk, named explicitly"
+   ],
+   "questions": [
+    "design-youtube",
+    "design-notification-system"
+   ]
+  },
+  "epic-games": {
+   "title": "Epic Games",
+   "signature": [
+    "Design a global top-K leaderboard",
+    "Design the multiplayer session service that assigns players to servers",
+    "Design skill-based matchmaking with low wait times",
+    "Design a live in-game event pushed to millions of connected clients",
+    "Design a game telemetry pipeline for designers to query"
+   ],
+   "probes": [
+    "Requirement gathering and scale numbers in the opening five minutes, since that section sets the tone of the round",
+    "Separating write ingestion from read ranking, with an in-memory ranking store over a durable history",
+    "Sharding by region or league, plus caching the first page of ranks that absorbs most reads",
+    "The failure ending, graded heavily: a shard dies, and you rebuild memory from durable storage"
+   ],
+   "questions": [
+    "design-gaming-leaderboard",
+    "design-live-comment-streaming",
+    "design-notification-system"
+   ]
+  },
+  "expedia": {
+   "title": "Expedia",
+   "signature": [
+    "Design a real-time flight booking system",
+    "Design a pricing and availability service under heavy read traffic",
+    "Design a payment processing flow",
+    "Design a delivery app (reported as a non-travel variant)"
+   ],
+   "probes": [
+    "Decomposition: can you name the services and their boundaries in the first ten minutes",
+    "Consistency boundaries: strong for seats and payments, eventual for search and reviews",
+    "Caching judgment: where you cache, for how long, and what happens when it is stale",
+    "Failure plans described from the user's side, including serving cached fares marked as estimates"
+   ],
+   "questions": [
+    "design-hotel-reservation",
+    "design-payment-system",
+    "design-ticketmaster",
+    "design-food-delivery"
+   ]
+  },
+  "figma": {
+   "title": "Figma",
+   "signature": [
+    "Design multiplayer document sync: optimistic local edits, server-ordered operations, reconnect recovery",
+    "Design presence and live cursors for thousands of concurrent files",
+    "Scale a WebSocket layer: connection affinity, deploys without dropping everyone, reconnect storms"
+   ],
+   "probes": [
+    "Requirements through the user's eyes: what latency is felt, what loss is acceptable",
+    "The stateful-connection problem: sessions pinned to servers and what happens when one dies",
+    "Degradation as product design: what the user sees when sync struggles"
+   ],
+   "questions": [
+    "design-collaborative-whiteboard",
+    "design-google-docs"
+   ]
+  },
+  "github": {
+   "title": "GitHub",
+   "signature": [
+    "Design GitHub Actions as a CI/CD platform: ephemeral runners, fair scheduling, live log streaming, abuse containment",
+    "Design a notification system across repos, issues, and PRs with digesting and preferences",
+    "Design webhook delivery to millions of flaky external endpoints",
+    "Design a rate limiter for a public API developers program against"
+   ],
+   "probes": [
+    "Fan-out explosions tamed: queues as shock absorbers, per-tenant isolation",
+    "API design for developers: pagination under concurrent writes, idempotent mutations, honest headers",
+    "Fairness and abuse: one tenant queuing 50k jobs, crypto-mining on free runners"
+   ],
+   "questions": [
+    "design-code-deployment-system",
+    "design-notification-system",
+    "design-rate-limiter"
+   ]
+  },
+  "gitlab": {
+   "title": "GitLab",
+   "signature": [
+    "Design a CI pipeline system",
+    "Design a webhook delivery service for slow or dead customer servers",
+    "Design Git repository hosting for millions of repositories",
+    "Design merge request diff and check processing for busy projects",
+    "Design the indexes for a heavy relational workload"
+   ],
+   "probes": [
+    "Announced structure: requirements, scale estimate, high-level parts, then depth where asked",
+    "Practicality, meaning the simplest design first with clear iteration after it",
+    "Named costs for every choice: more latency, more money, or more operational work",
+    "Relational database depth, since GitLab leans on SQL and tests it"
+   ],
+   "questions": [
+    "design-code-deployment-system",
+    "design-distributed-job-scheduler",
+    "design-notification-system",
+    "design-distributed-message-queue"
+   ]
+  },
+  "glean": {
+   "title": "Glean",
+   "signature": [
+    "Design permission-aware enterprise search",
+    "Design federated indexing across chat, documents, and tickets",
+    "Design incremental ingestion so edits appear within minutes",
+    "Design hybrid ranking that merges keyword and embedding results",
+    "Design the layer that lets an AI assistant call search and other tools"
+   ],
+   "probes": [
+    "Safety first: deny by default, and filter by permission before anything is ranked",
+    "Realistic connectors: per-app rate limits, partial failures, and retries per source",
+    "Ranking literacy: working knowledge of keyword search plus embeddings, not research depth",
+    "Numbers: document counts, query latency targets, and index update delay, stated and defended"
+   ],
+   "questions": [
+    "design-semantic-search",
+    "design-google-search",
+    "design-web-crawler",
+    "design-rag-pipeline"
+   ]
+  },
+  "goldman-sachs": {
+   "title": "Goldman Sachs",
+   "signature": [
+    "Design a real-time trading platform",
+    "Design a risk monitoring system that reads data from multiple exchanges",
+    "Design an order management system or a price feed handler",
+    "Design a reporting pipeline or a reference data service",
+    "Design a URL shortener, notification service, or rate limiter (classics still appear)"
+   ],
+   "probes": [
+    "The first five minutes: questions asked, requirements stated, and constraints named for latency, throughput, storage, and failure",
+    "Trade-offs defended out loud, such as fast slightly stale alerts backed by exact end-of-day reconciliation",
+    "Volunteered failure thinking, including detecting a dead feed and alerting on staleness itself",
+    "Plain, clear explanation of technical choices, since Goldman engineers work next to the business"
+   ],
+   "questions": [
+    "design-stock-exchange",
+    "design-metrics-monitoring",
+    "design-notification-system",
+    "design-tinyurl"
+   ]
+  },
+  "google-deepmind": {
+   "title": "Google DeepMind",
+   "signature": [
+    "Design a model serving platform with tight latency percentiles, or an embedding/feature store",
+    "Design distributed training for a model that does not fit on one accelerator (parallelism, checkpointing, failure recovery)",
+    "Design an evaluation harness that runs dozens of benchmarks reproducibly across model versions",
+    "Design experiment management for hundreds of researchers sharing an accelerator fleet"
+   ],
+   "probes": [
+    "First-principles resource math: memory per parameter, interconnect bytes, tokens per second per chip",
+    "Failure as the steady state: checkpoint cadence versus lost-work math at thousand-chip scale",
+    "Reproducibility discipline: versioned data, seeds, and exact rerunnability as design requirements"
+   ],
+   "questions": [
+    "design-chatgpt",
+    "design-metrics-monitoring"
+   ]
+  },
+  "grafana-labs": {
+   "title": "Grafana Labs",
+   "signature": [
+    "Design a metrics storage system ingesting ten million samples per second",
+    "Design log aggregation and search at large scale",
+    "Design an alerting pipeline that evaluates rules for many tenants",
+    "Design the query and dashboard layer, including fan out and caching"
+   ],
+   "probes": [
+    "Whether your numbers are reasonable and you can defend each one with simple arithmetic",
+    "Trade offs stated plainly: memory against cost, freshness against query speed, index size against query time",
+    "Designing for failure from the start, including replica placement across zones",
+    "Cardinality control: per tenant limits enforced at ingest and reported back to the customer"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-ad-click-aggregator",
+    "design-distributed-cache",
+    "design-notification-system"
+   ]
+  },
+  "groq": {
+   "title": "Groq",
+   "signature": [
+    "Design the inference-serving API: routing, admission control, streaming, first-token latency accounted stage by stage",
+    "Design scheduling for deterministic accelerators (exploit predictability rather than importing GPU-style reactive queueing)",
+    "Design multi-model capacity management: residency, rebalancing, and cold-swap costs on fixed fleets",
+    "Design tiered rate limiting where paid-tier latency never degrades"
+   ],
+   "probes": [
+    "Latency decomposed with numbers: queueing is the variance when execution is deterministic",
+    "Determinism exploited, not ignored: precise capacity math and honest SLAs",
+    "Throughput-latency tension navigated deliberately for a speed-first product"
+   ],
+   "questions": [
+    "design-rate-limiter",
+    "design-api-gateway"
+   ]
+  },
+  "gusto": {
+   "title": "Gusto",
+   "signature": [
+    "Design a payroll calculation engine with per-state tax rules",
+    "Design a direct deposit system that handles bank returns and reversals",
+    "Design an immutable audit log for financial transactions",
+    "Design the API for a multi-step onboarding flow that saves progress across sessions"
+   ],
+   "probes": [
+    "Correctness under failure: a server dying mid-run must never lose or double a payment",
+    "Idempotency keys on every payment operation, reported as the single most important point",
+    "The ledger as source of truth rather than the job queue, plus daily reconciliation against bank records",
+    "Trade-off reasoning said out loud, and a collaborative style that invites the interviewer in"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-distributed-job-scheduler",
+    "design-notification-system"
+   ]
+  },
+  "harvey": {
+   "title": "Harvey",
+   "signature": [
+    "Design search over a law firm's document set",
+    "Design an ingestion pipeline that extracts, chunks, and indexes many file formats",
+    "Design a permission system that keeps matters strictly separated",
+    "Design collaborative editing and commenting for several lawyers on one document",
+    "Design a high volume model-backed API with rate limits and predictable latency"
+   ],
+   "probes": [
+    "Constraint thinking: permissions and accuracy raised first, not treated as optional features",
+    "Permission filtering before ranking, since filtering after can leak that a document exists",
+    "Trade-offs spoken aloud: keyword versus vector, latency versus quality, cost versus freshness",
+    "Measurement: a test set of real questions, with citation accuracy tracked and not just relevance"
+   ],
+   "questions": [
+    "design-semantic-search",
+    "design-rag-pipeline",
+    "design-google-docs",
+    "design-dropbox"
+   ]
+  },
+  "hashicorp": {
+   "title": "HashiCorp",
+   "signature": [
+    "Design a secrets manager with per-request policy checks and audit logging",
+    "Design a job scheduler that places work on healthy servers and restarts after failure",
+    "Design shared state with locking so two writers never overlap",
+    "Design service discovery as servers join and leave",
+    "Design rate limiting, caching, and replication for an API"
+   ],
+   "probes": [
+    "Requirements and rough numbers first, without being prompted",
+    "The cost of each choice, not only its benefit",
+    "Failure thinking at three levels: a server, a network link, and a whole zone",
+    "Choosing consistency over availability where the data is dangerous when stale, and defending it"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-api-gateway",
+    "design-rate-limiter"
+   ]
+  },
+  "hudson-river-trading": {
+   "title": "Hudson River Trading",
+   "signature": [
+    "Design a market data feed handler that keeps an accurate order book",
+    "Design a pipeline that consumes a high-rate feed and reacts within a strict time budget",
+    "Design a lock-free structure that several threads share without corruption",
+    "Diagnose a latency problem: name your measurements in order and the likely causes",
+    "Explain what a context switch costs and where it shows up in your design"
+   ],
+   "probes": [
+    "Whether you talk in percentiles rather than averages, and can name where you would timestamp",
+    "Feed correctness: sequence numbers, gap detection, replay requests, and never trading on a stale book",
+    "Honest accounting of the lock-free trade-off, including that it is harder to write and to prove correct",
+    "Depth on threads, core pinning, memory layout, and kernel bypass rather than box drawing"
+   ],
+   "questions": [
+    "design-stock-exchange",
+    "design-distributed-message-queue",
+    "design-metrics-monitoring"
+   ]
+  },
+  "hugging-face": {
+   "title": "Hugging Face",
+   "signature": [
+    "Design model hosting at Hub scale: content-addressed storage where fine-tunes share base layers, plus CDN delivery for hot-release download storms",
+    "Design an inference-endpoints platform: heterogeneous models, scale-to-zero economics, long-tail cold starts",
+    "Design streaming access to terabyte datasets for training jobs"
+   ],
+   "probes": [
+    "Ecosystem-contract thinking: versioning and deprecation as community relations",
+    "Large-binary pragmatics: chunked resumable transfer, dedup, petabyte release days",
+    "Long-tail economics: a handful of hot models, a million cold ones"
+   ],
+   "questions": [
+    "design-dropbox",
+    "design-amazon-s3"
+   ]
+  },
+  "ibm": {
+   "title": "IBM",
+   "signature": [
+    "Design a log processing system for a large company",
+    "Design a URL shortener",
+    "Design a notification service",
+    "Design a pipeline that collects, stores, and processes large volumes of data",
+    "Design an integration that connects older on-premise software to cloud services without downtime"
+   ],
+   "probes": [
+    "A clear path from requirements to a finished design, spoken the whole way through",
+    "Honest trade-offs, such as cost against speed, named for each choice",
+    "Failure cases and security handled rather than assumed away",
+    "Language simple enough that a non-expert could follow the design"
+   ],
+   "questions": [
+    "design-tinyurl",
+    "design-notification-system",
+    "design-metrics-monitoring"
+   ]
+  },
+  "instacart": {
+   "title": "Instacart",
+   "signature": [
+    "Design real-time inventory when shelves change without notice",
+    "Design the order fulfillment flow from placement to delivery",
+    "Design shopper dispatch and order batching",
+    "Design substitutions with live customer approval",
+    "Design catalog search over a large grocery catalog"
+   ],
+   "probes": [
+    "Depth in a narrow scope: going deep on one flow beats naming twenty services, and proposing the next detail yourself reads well",
+    "Collaboration in a guided round: checking in after each step and asking which area to expand",
+    "The feedback path interviewers hope you find, where shopper corrections update inventory for the next customer",
+    "Real-world judgment about wrong data: staleness scores, caching for browsing but rechecking availability at checkout, and one failure case with recovery"
+   ],
+   "questions": [
+    "design-food-delivery",
+    "design-amazon-shopping-cart",
+    "design-payment-system"
+   ]
+  },
+  "intel": {
+   "title": "Intel",
+   "signature": [
+    "Design a memory manager for an embedded system",
+    "Design a driver interface or a firmware update system",
+    "Design a telemetry pipeline collecting from millions of devices",
+    "Design a build and test system for a huge codebase",
+    "Design a URL shortener, job scheduler, or metrics dashboard"
+   ],
+   "probes": [
+    "Structure: requirements before boxes, every time",
+    "Resource awareness: memory, bandwidth, and power budgets named without being asked",
+    "Depth: taking one part down to data structures, free lists, and thread safety",
+    "Trade-off honesty, where every choice names its cost"
+   ],
+   "questions": [
+    "design-tinyurl",
+    "design-distributed-job-scheduler",
+    "design-metrics-monitoring",
+    "design-distributed-cache"
+   ]
+  },
+  "intuit": {
+   "title": "Intuit",
+   "signature": [
+    "Design the tax-filing pipeline for deadline day: never-lose-work invariants, acceptance decoupled from government transmission",
+    "Design document ingestion and extraction with confidence-routed automation",
+    "Design an AI financial assistant with segment-gated accuracy and hard lines (it drafts, never files)"
+   ],
+   "probes": [
+    "Seasonal-burst arithmetic: pre-scaled capacity on a known calendar",
+    "Calculation determinism: same inputs, same tax outcome, versioned by rule-year",
+    "Privacy architecture for the most sensitive consumer documents"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-flash-sale-system"
+   ]
+  },
+  "jane-street": {
+   "title": "Jane Street",
+   "signature": [
+    "Requirement shocks inside coding rounds: scale, concurrency, and crash-recovery imposed on your working solution",
+    "Senior depth conversations: a design review of the best system you have built",
+    "Domain-adjacent discussion: determinism, replayability, and state-machine replication"
+   ],
+   "probes": [
+    "Correctness before scale: invariants and edge semantics first",
+    "Recognizing when a problem wants the deterministic-state-machine-plus-log shape",
+    "Calibrated honesty about your own systems' weaknesses"
+   ],
+   "questions": [
+    "design-stock-exchange",
+    "design-unique-id-generator"
+   ]
+  },
+  "jpmorgan-chase": {
+   "title": "JPMorgan Chase",
+   "signature": [
+    "Design a payment transfer system between accounts",
+    "Design the transaction ledger that serves as the store of record",
+    "Design a fraud and risk service that scores transactions in real time",
+    "Design the backend for a mobile banking feature used by millions"
+   ],
+   "probes": [
+    "Idempotency keys on every transfer, and returning the original result when a retry reuses a key",
+    "Modeling money as debit and credit entries rather than storing a balance directly",
+    "Behavior when the service dies mid-transfer or an external system never responds, including pending states and reconciliation",
+    "Whether you justify a consistency choice instead of saying eventual consistency is fine"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-api-gateway",
+    "design-rate-limiter"
+   ]
+  },
+  "jump-trading": {
+   "title": "Jump Trading",
+   "signature": [
+    "Design a market data feed handler",
+    "Design an order gateway or an in-memory order book",
+    "Design a fast logging pipeline",
+    "Design a store for billions of market events per day for research and replay",
+    "Share data between one fast writer thread and many readers without locks"
+   ],
+   "probes": [
+    "Whether you reason with real magnitudes: the cost of a cache miss, a lock, a system call, a network hop",
+    "Failure handling on feeds: sequence gaps, replay requests, and marking data stale meanwhile",
+    "A straight path with few branches, preallocated memory, and a pinned hot thread, each justified",
+    "Intellectual honesty: saying what you have not used beats confident guessing"
+   ],
+   "questions": [
+    "design-stock-exchange",
+    "design-distributed-message-queue",
+    "design-ad-click-aggregator"
+   ]
+  },
+  "klarna": {
+   "title": "Klarna",
+   "signature": [
+    "Design a checkout payment flow that charges exactly once",
+    "Design duplicate charge prevention under network timeouts",
+    "Design a real time fraud and risk scoring system",
+    "Design a ledger and reporting pipeline",
+    "Design observability across many payment microservices"
+   ],
+   "probes": [
+    "Handling an unknown state: query the provider before retrying when the answer arrives late",
+    "Strong consistency for money and bounded delay for dashboards, stated as a deliberate tradeoff",
+    "Fraud checks that score risk without slowing honest checkouts",
+    "Region failure: the alert that fires, and how another region takes the traffic"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-amazon-shopping-cart",
+    "design-metrics-monitoring"
+   ]
+  },
+  "linear": {
+   "title": "Linear",
+   "signature": [
+    "Design a sync engine for an offline-first issue tracker",
+    "Design real-time collaboration features: presence, live updates, comment threads",
+    "Model the data for issues, projects, and the workflow state machine",
+    "Design fast workspace search that also works offline",
+    "Design the update path to thousands of connected clients"
+   ],
+   "probes": [
+    "Whether the design keeps the client fast, since speed is the product's identity",
+    "Whether clients truly converge, including the offline edit cases",
+    "Trade-off quality, such as choosing last writer wins per property and naming where it fails",
+    "A realistic size estimate for the local store, said out loud"
+   ],
+   "questions": [
+    "design-google-docs",
+    "design-collaborative-whiteboard",
+    "design-typeahead-autocomplete"
+   ]
+  },
+  "linkedin": {
+   "title": "LinkedIn",
+   "signature": [
+    "Design the LinkedIn feed: hybrid push/pull fan-out by follower count",
+    "Design People You May Know: triangle-closing at a billion-member scale with hot-node sampling",
+    "Design a notification system where restraint (aggregation, rate limits per member) is a values statement",
+    "Design job search and recommendations: two-sided matching with freshness"
+   ],
+   "probes": [
+    "Graph-data instincts: skew handled structurally, not as an afterthought",
+    "Product sense inside the architecture: why professional feeds differ from consumer ones",
+    "Member-impact framing: designs end at what the user experiences"
+   ],
+   "questions": [
+    "design-people-you-may-know",
+    "design-linkedin-connections",
+    "design-notification-system"
+   ]
+  },
+  "lyft": {
+   "title": "Lyft",
+   "signature": [
+    "Design ride matching between riders and nearby drivers",
+    "Design driver location tracking and nearby search",
+    "Design surge pricing that is fair and explainable",
+    "Design payments and driver payouts",
+    "Design trip history storage and state transitions"
+   ],
+   "probes": [
+    "Requirements before boxes: who uses the system and how often, asked before anything is drawn",
+    "A named API and data model early, showing the move from idea to concrete plan",
+    "The write load from constant driver location updates, not only rider read paths",
+    "Failure thinking: what breaks mid ride, what the user sees, and how one region's failure stays local"
+   ],
+   "questions": [
+    "design-uber",
+    "design-proximity-service",
+    "design-payment-system"
+   ]
+  },
+  "microsoft": {
+   "title": "Microsoft",
+   "signature": [
+    "Design a collaboration service (documents, presence, comments) at enterprise scale",
+    "Design cloud storage or a file-sharing system",
+    "Design a notification or activity-feed system across a product suite"
+   ],
+   "probes": [
+    "Structured narration: requirements, estimates, API, data model, deep dive, in visible order",
+    "Enterprise concerns raised unprompted: tenancy, compliance, hybrid deployments",
+    "Tradeoffs tied to user and business impact"
+   ],
+   "questions": [
+    "design-dropbox",
+    "design-google-docs"
+   ]
+  },
+  "miro": {
+   "title": "Miro",
+   "signature": [
+    "Design real-time sync for a shared whiteboard with thousands of simultaneous edits",
+    "Design presence and live cursors at large scale",
+    "Design consistent handling when two users resize the same shape at once",
+    "Design event broadcast per board over publish-subscribe",
+    "Design for a sudden jump to hundreds of editors on one board"
+   ],
+   "probes": [
+    "Whether updates stay fast at realistic scale, against a target near 100 milliseconds",
+    "Whether all clients converge to identical board state after concurrent edits",
+    "Trade-off reasoning such as CRDTs or OT against per-property last-writer-wins, plus when the simple rule fails",
+    "Persistence and catch-up: an event log with periodic snapshots so a reconnecting client recovers cleanly"
+   ],
+   "questions": [
+    "design-collaborative-whiteboard",
+    "design-google-docs",
+    "design-live-comment-streaming"
+   ]
+  },
+  "mistral-ai": {
+   "title": "Mistral AI",
+   "signature": [
+    "Design enterprise RAG on self-hosted open weights: chunking, hybrid retrieval, ACL-aware indexing, evaluation, on a fixed GPU budget",
+    "Design an agentic workflow: a graph of LLM calls and tools with budgets, step limits, and failure semantics",
+    "Design the serving layer for open-weight models: quantization, continuous batching, model-size routing"
+   ],
+   "probes": [
+    "Cost-per-query arithmetic, fluent: tokens, GPU-hours, batching efficiency multiplied aloud",
+    "Chunking and retrieval consequences argued, not asserted",
+    "Model-size routing judgment: most queries do not need the largest model"
+   ],
+   "questions": [
+    "design-chatgpt",
+    "design-google-search"
+   ]
+  },
+  "netflix": {
+   "title": "Netflix",
+   "signature": [
+    "Design a video streaming platform: encoding tiers, CDN placement, adaptive bitrate",
+    "Design the recommendation and personalization pipeline",
+    "Design for resilience: regional failover, graceful degradation, chaos-tested assumptions"
+   ],
+   "probes": [
+    "Read-heavy scale arithmetic and cache economics",
+    "Degradation ladders: what dims first when things fail, and what never does",
+    "Operational thinking: rollout, monitoring, and blast-radius control"
+   ],
+   "questions": [
+    "design-netflix",
+    "design-youtube",
+    "design-recommendation-system"
+   ]
+  },
+  "neuralink": {
+   "title": "Neuralink",
+   "signature": [
+    "Design the device-to-cloud pipeline for an implant's signal stream",
+    "Design storage and access for clinical data under a health privacy rule such as HIPAA",
+    "Design over-the-air updates for implants and their companion apps",
+    "Design the low-delay path that turns brain signals into cursor movement"
+   ],
+   "probes": [
+    "Constraint-first thinking: power, bandwidth, privacy, and reliability stated up front",
+    "Trade-off honesty, including volunteering what your design does badly",
+    "Failure stories that end with what the patient experiences, not just what the service returns",
+    "Plain explanations without jargon, since the teams mix disciplines"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-code-deployment-system",
+    "design-dropbox"
+   ]
+  },
+  "notion": {
+   "title": "Notion",
+   "signature": [
+    "Design a collaborative block-based editor with conflict resolution and offline support",
+    "Design Notion-style databases: user-defined schemas, views, relations and rollups, kept fast",
+    "Design hierarchical permissions with inheritance at read scale"
+   ],
+   "probes": [
+    "Data-model-first thinking: blocks as the foundation everything derives from",
+    "The flexibility-performance tension: what degrades and how you bound it",
+    "Offline-first semantics with the never-lose-writing invariant"
+   ],
+   "questions": [
+    "design-google-docs",
+    "design-collaborative-whiteboard"
+   ]
+  },
+  "nubank": {
+   "title": "Nubank",
+   "signature": [
+    "Design real time fraud detection for card transactions",
+    "Design the ledger that holds account balances and movements",
+    "Design a payment flow with retries that cannot double pay",
+    "Design read models that serve balances and statements to millions of app users"
+   ],
+   "probes": [
+    "Consistency chosen per flow and said out loud: ACID for the ledger, BASE for notifications",
+    "The tradeoff between missed fraud and false blocks, stated before the design choices follow from it",
+    "Feature freshness: the delay from event to feature store, and the alert when it grows",
+    "Idempotent decisions per transaction identifier, an append-only audit log, and an open fallback when the scoring service fails"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-ad-click-aggregator",
+    "design-model-evaluation-pipeline"
+   ]
+  },
+  "nvidia": {
+   "title": "Nvidia",
+   "signature": [
+    "Design telemetry or data pipelines for GPU fleets",
+    "Design distributed training or serving infrastructure",
+    "Design systems where hardware constraints (memory, interconnects) shape the architecture"
+   ],
+   "probes": [
+    "Mechanical sympathy: knowing what the hardware is doing and why",
+    "Throughput and memory arithmetic grounded in real device numbers",
+    "Reliability at fleet scale: failures as routine, recovery as design"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-distributed-job-scheduler"
+   ]
+  },
+  "okta": {
+   "title": "Okta",
+   "signature": [
+    "Design cross-domain single sign-on",
+    "Design a distributed rate limiter",
+    "Design session management and token issuance for a login service",
+    "Design a real-time monitoring system",
+    "Design a fraud detection pipeline for login traffic"
+   ],
+   "probes": [
+    "Scoping the problem and stating users, apps, and uptime targets before drawing any boxes",
+    "Estimation out loud: users, requests per second, and storage",
+    "Depth on one component down to its data structures and failure cases",
+    "Security vocabulary used unprompted: token expiry, key rotation, least privilege, encryption at rest"
+   ],
+   "questions": [
+    "design-rate-limiter",
+    "design-api-gateway",
+    "design-distributed-cache",
+    "design-metrics-monitoring"
+   ]
+  },
+  "openai": {
+   "title": "OpenAI",
+   "signature": [
+    "Design the OpenAI Playground (front-end flows, API layer, and schema for thread and message history)",
+    "Design an LLM-powered enterprise search system (a frequent senior-loop prompt)",
+    "Design a notification system, Slack-style messaging, or a distributed job scheduler",
+    "Design a streaming platform at scale"
+   ],
+   "probes": [
+    "Depth on demand: every component gets \"why this, what breaks at 10x, how do you know\"",
+    "Full-stack thinking on product prompts: UI, API shapes, and data model together",
+    "Scoping judgment: what you build first, defer, and stub, with sane back-of-envelope math"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-notification-system",
+    "design-google-search"
+   ]
+  },
+  "oracle": {
+   "title": "Oracle",
+   "signature": [
+    "Design a multi-tenant cloud service with isolation and quota enforcement",
+    "Design replicated storage with explicit consistency tradeoffs",
+    "Design enterprise data pipelines or reporting systems"
+   ],
+   "probes": [
+    "Consistency and durability reasoning at database-company depth",
+    "Multi-tenancy as the first constraint",
+    "Enterprise reliability: upgrades, backwards compatibility, and audit"
+   ],
+   "questions": [
+    "design-amazon-s3",
+    "design-distributed-cache"
+   ]
+  },
+  "palantir": {
+   "title": "Palantir",
+   "signature": [
+    "Decomposition prompts: design a parking garage system, a social graph with recommendations, an infection tracker",
+    "Senior SD variant: data pipelines with lineage, fine-grained access control, heterogeneous ingestion",
+    "Re-engineering: understand and extend an existing codebase quickly"
+   ],
+   "probes": [
+    "Question quality in the first ten minutes: does entropy go down",
+    "Structure that survives the twist: modules whose interfaces localize change",
+    "Prioritization honesty: build order with reasons"
+   ],
+   "questions": [
+    "design-google-calendar",
+    "design-people-you-may-know"
+   ]
+  },
+  "palo-alto-networks": {
+   "title": "Palo Alto Networks",
+   "signature": [
+    "Design a log ingestion pipeline for millions of security events per second",
+    "Design an alerting system that turns raw events into a small number of useful alerts",
+    "Design a rate limiter",
+    "Design a service that keeps working when a machine or a region fails"
+   ],
+   "probes": [
+    "Clarifying volume and delay budgets before proposing any components",
+    "Rough math on events per second and stored bytes",
+    "Queues, retries, and duplicate handling placed where they belong, with at-least-once delivery justified",
+    "Transport and encryption follow-ups answered fluently"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-notification-system",
+    "design-distributed-message-queue",
+    "design-rate-limiter"
+   ]
+  },
+  "paypal": {
+   "title": "PayPal",
+   "signature": [
+    "Design a payment processing pipeline with exactly-once effects on a ledger",
+    "Design fraud screening inside the authorization window",
+    "Design reconciliation against external processors"
+   ],
+   "probes": [
+    "Idempotency and retry semantics everywhere money moves",
+    "Audit trails as first-class outputs",
+    "Communication and reasoning weighted over algorithmic difficulty"
+   ],
+   "questions": [
+    "design-payment-system"
+   ]
+  },
+  "perplexity": {
+   "title": "Perplexity",
+   "signature": [
+    "Design an end-to-end answer engine: query understanding, retrieval, reranking, synthesis with citations, streamed inside a ~2 second budget",
+    "Design real-time web crawling and indexing so answers reflect pages that changed an hour ago",
+    "Design the LLM serving path: model routing by query complexity, batching, token streaming, provider failover",
+    "Design a semantic cache with staleness bounds that vary by query class"
+   ],
+   "probes": [
+    "Latency budgets with millisecond arithmetic, designed around time-to-first-token",
+    "Retrieval quality literacy: chunking tradeoffs, hybrid lexical-plus-vector search, evaluation",
+    "Citation and trust mechanics: provenance tracked from retrieval through synthesis"
+   ],
+   "questions": [
+    "design-google-search",
+    "design-web-crawler",
+    "design-typeahead-autocomplete"
+   ]
+  },
+  "plaid": {
+   "title": "Plaid",
+   "signature": [
+    "Design a bank transaction sync system across thousands of bank APIs",
+    "Design reliable webhook delivery to customer apps",
+    "Design retries for failed bank calls without creating duplicate transactions",
+    "Design a pipeline that cleans and categorizes transactions at volume"
+   ],
+   "probes": [
+    "Failure thinking first: what happens when a bank errors halfway through a page of results, or a webhook receiver is down for an hour",
+    "Named mechanisms rather than intentions: idempotency keys, backoff, dead-letter queues, reconciliation",
+    "Simple volume math said aloud (accounts, syncs per day, storage) to justify the queue, worker pool, and storage layout",
+    "Whether you raise background reconciliation without being asked"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-notification-system",
+    "design-payment-system"
+   ]
+  },
+  "qualcomm": {
+   "title": "Qualcomm",
+   "signature": [
+    "Design a firmware update system for millions of devices",
+    "Design an interrupt-driven scheduler",
+    "Design a memory allocator with an alignment requirement",
+    "Design a driver for a peripheral",
+    "Design a lock manager"
+   ],
+   "probes": [
+    "Constraint thinking: memory, power, and timing budgets asked for before any design",
+    "Failure handling for power loss mid-operation and dropped networks, with atomic updates and a fallback partition",
+    "Interface clarity: the API of your part defined before its internals",
+    "Real code when asked, usually one piece in C, so keep the design simple enough to write"
+   ],
+   "questions": [
+    "design-code-deployment-system",
+    "design-distributed-job-scheduler",
+    "design-rate-limiter"
+   ]
+  },
+  "ramp": {
+   "title": "Ramp",
+   "signature": [
+    "Design the card authorization flow: precomputed controls, time-boxed risk scoring, fail-open/closed per check type",
+    "Design receipt matching: fuzzy matching with confidence routing between auto-match and human review",
+    "Design the accounting-sync layer that never double-books"
+   ],
+   "probes": [
+    "Latency-critical money decisions with explicit budgets",
+    "Confidence-tiered automation as the house pattern",
+    "Reconciliation as where correctness actually lives"
+   ],
+   "questions": [
+    "design-payment-system"
+   ]
+  },
+  "reddit": {
+   "title": "Reddit",
+   "signature": [
+    "Design the Reddit feed and ranking (hot/top/new) across wildly different community sizes",
+    "Design comment trees: storage, pagination, and vote counting at thread scale",
+    "Design moderation tooling and abuse detection for community-scale operations"
+   ],
+   "probes": [
+    "Vote-count consistency: eventual with convergence, and why that is right",
+    "Community-size skew: three-member and thirty-million-member subreddits on one architecture",
+    "Trust and safety as architecture"
+   ],
+   "questions": [
+    "design-reddit",
+    "design-youtube-likes-counter"
+   ]
+  },
+  "redis": {
+   "title": "Redis",
+   "signature": [
+    "Design a distributed cache with sub-millisecond reads",
+    "Design a rate limiter",
+    "Design a gaming leaderboard",
+    "Design a replication protocol or cluster resharding",
+    "Design an eviction policy for a node that is out of memory"
+   ],
+   "probes": [
+    "Requirements first: data size, read and write rates, latency targets, all confirmed aloud",
+    "Trade-offs named without prompting, including that eviction keeps the cache fast but makes it lossy",
+    "Failure thinking across a server, a network link, and a whole zone, with automatic promotion of a replica",
+    "Hot key handling and closing on monitoring: hit rate, memory use, replication delay"
+   ],
+   "questions": [
+    "design-distributed-cache",
+    "design-rate-limiter",
+    "design-gaming-leaderboard"
+   ]
+  },
+  "revolut": {
+   "title": "Revolut",
+   "signature": [
+    "Design a currency exchange system with live rates",
+    "Design a multi-currency ledger as the source of truth",
+    "Design quote locking so the displayed rate matches the executed rate",
+    "Design a transfer that survives partial failure between two accounts",
+    "Defend your take-home architecture at ten times the load"
+   ],
+   "probes": [
+    "Whether the ledger is the source of truth, with faster read copies built from it",
+    "Failure modes named before the interviewer asks: rate provider down, ledger write timeout, expired quote, two confirmations for one quote",
+    "Idempotency keys that make a retried confirmation a no-op",
+    "A place in the design for regulatory checks that delay or stop a transaction, plus daily reconciliation"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-stock-exchange",
+    "design-distributed-cache"
+   ]
+  },
+  "rippling": {
+   "title": "Rippling",
+   "signature": [
+    "Design the offboarding cascade: priority-tiered revocation, verified not just sent, with honest partial-failure states",
+    "Design the employee graph: schema evolution with many product consumers",
+    "Design app provisioning across hundreds of third-party SaaS APIs with drift detection"
+   ],
+   "probes": [
+    "Shared-foundation discipline: blast radius reasoned for every schema change",
+    "Cascade correctness: sagas, compensation, idempotent steps",
+    "Integration realism: reconciliation as the truth mechanism"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-notification-system"
+   ]
+  },
+  "rivian": {
+   "title": "Rivian",
+   "signature": [
+    "Design a telemetry pipeline for thousands of vehicles",
+    "Design an over-the-air update system for a vehicle fleet",
+    "Design the charging network backend: station status, sessions, and billing",
+    "Design battery health monitoring that flags degrading packs for service"
+   ],
+   "probes": [
+    "Depth on APIs, schema, services, and data flow rather than component count",
+    "Offline behavior as a first-class requirement: local buffering, retries, and deduplicating resent batches",
+    "Stated assumptions with numbers: events per second, storage per day, read latency",
+    "What you would cut from version one"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-code-deployment-system",
+    "design-payment-system"
+   ]
+  },
+  "robinhood": {
+   "title": "Robinhood",
+   "signature": [
+    "Design real-time market data delivery: per-symbol subscriptions, coalescing to screen rates, visible staleness",
+    "Design the order submission path: idempotent, state-machined, reconciled against executions",
+    "Design price alerts: millions of triggers, inverted indexing by symbol, exactly-once notification"
+   ],
+   "probes": [
+    "The read/write asymmetry: market data loss-tolerant, order flow neither lost nor duplicated",
+    "Market-hours burst physics: the open as the design point",
+    "Fail-safe degradation: block market orders before showing wrong prices"
+   ],
+   "questions": [
+    "design-stock-exchange",
+    "design-reminder-alert-system"
+   ]
+  },
+  "roblox": {
+   "title": "Roblox",
+   "signature": [
+    "Design real-time state replication with interest management (players receive what is near them)",
+    "Design matchmaking and session placement with viral-experience thundering herds",
+    "Design the virtual economy backbone: Robux transactions with money-grade integrity",
+    "Design chat moderation with kid-grade strictness at massive throughput"
+   ],
+   "probes": [
+    "Interest-management arithmetic converting quadratic fan-out into tractable streams",
+    "Creator code as untrusted, wildly variable workload",
+    "Safety with age-tier semantics, designed fail-safe"
+   ],
+   "questions": [
+    "design-discord",
+    "design-live-comment-streaming"
+   ]
+  },
+  "runway": {
+   "title": "Runway",
+   "signature": [
+    "Design a video generation service backed by a limited GPU pool",
+    "Design upload, storage, and delivery for multi-gigabyte video projects",
+    "Design progress tracking for jobs that take seconds to minutes",
+    "Design a scheduler that keeps GPU workers busy without starving interactive users",
+    "Design sharing and collaboration on creative projects"
+   ],
+   "probes": [
+    "Requirements first: who the user is, how large the files are, and how fast results must arrive",
+    "Async thinking: queues and progress updates, never a minutes-long synchronous request",
+    "Cost awareness: naming GPU utilization as a goal before the interviewer asks",
+    "Failure handling: checkpointing long renders and idempotent submission so a retry cannot double charge"
+   ],
+   "questions": [
+    "design-youtube",
+    "design-distributed-job-scheduler",
+    "design-gpu-cluster-scheduler",
+    "design-netflix"
+   ]
+  },
+  "salesforce": {
+   "title": "Salesforce",
+   "signature": [
+    "Design a multi-tenant object platform with customer-defined fields",
+    "Design an integration/API layer with per-tenant limits",
+    "Design reporting over large tenant datasets without hurting transactional paths"
+   ],
+   "probes": [
+    "Tenant isolation and fairness",
+    "Flexible-schema performance tradeoffs",
+    "Trust and data stewardship raised unprompted"
+   ],
+   "questions": [
+    "design-api-gateway",
+    "design-ad-click-aggregator"
+   ]
+  },
+  "samsara": {
+   "title": "Samsara",
+   "signature": [
+    "Design a fleet tracking system for hundreds of thousands of vehicles",
+    "Design an alerting pipeline for events such as harsh braking or a temperature limit",
+    "Design time-series storage for device telemetry",
+    "Design sync for devices that go offline and upload late",
+    "Design video clip retrieval from dash cameras without uploading everything"
+   ],
+   "probes": [
+    "Scale arithmetic done out loud, since writes per second drive every storage and queue choice",
+    "Failure thinking: a crashed consumer or a downed region, answered with the queue plus replay",
+    "Device reality most candidates skip: network loss, duplicate messages, clock differences, battery limits",
+    "Trade-off honesty, such as stating that dashboards may lag a few seconds and why that is acceptable"
+   ],
+   "questions": [
+    "design-uber",
+    "design-metrics-monitoring",
+    "design-ad-click-aggregator",
+    "design-notification-system"
+   ]
+  },
+  "sap": {
+   "title": "SAP",
+   "signature": [
+    "Design a multi-tenant SaaS service used by thousands of customer companies",
+    "Design an integration between a cloud service and an on-premise system",
+    "Design a reporting and analytics pipeline over business transactions",
+    "Design a multi-step approval workflow with humans in the middle",
+    "Design an order flow where a record can never be left half written"
+   ],
+   "probes": [
+    "Data separation thinking, including the tenant filter applied automatically at the data layer",
+    "Noisy neighbor control through per-tenant rate limits, quotas, and pool placement",
+    "Privacy and audit awareness, such as deletion requirements and a record of administrative actions",
+    "Clean interfaces and versioning, since these systems must change without breaking their callers"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-distributed-job-scheduler",
+    "design-api-gateway"
+   ]
+  },
+  "scale-ai": {
+   "title": "Scale AI",
+   "signature": [
+    "Design a data annotation pipeline delivering labeled data at a contracted quality SLA",
+    "Design an LLM evaluation system mixing human raters with model-based judges",
+    "Design quality control for a labeling workforce: gold-standard seeding, rater reputation, collusion detection",
+    "Design an RLHF preference-collection system at scale"
+   ],
+   "probes": [
+    "Quality as architecture: consensus, gold tasks, tiered review, each with its cost stated",
+    "Human-in-the-loop economics: tasks x minutes x raters x dollars, computed aloud",
+    "Measurement rigor: inter-annotator agreement, drift detection, auditable SLA claims"
+   ],
+   "questions": [
+    "design-ad-click-aggregator",
+    "design-metrics-monitoring"
+   ]
+  },
+  "sentinelone": {
+   "title": "SentinelOne",
+   "signature": [
+    "Design an endpoint telemetry pipeline for millions of devices",
+    "Design tiered storage that balances retrieval speed against cost",
+    "Design a thread-safe queue, then a lock-free version",
+    "Design the detection layer that applies rules to a live event stream"
+   ],
+   "probes": [
+    "Trade-offs named without prompting, such as why a distributed log beats direct database writes",
+    "Volume arithmetic done aloud: events per second, bytes per event, raw input rate",
+    "Failure handling for endpoints that lose network access, including unique event IDs so resends do not duplicate",
+    "Honesty: saying you do not know a tool and reasoning from principles instead"
+   ],
+   "questions": [
+    "design-distributed-message-queue",
+    "design-metrics-monitoring",
+    "design-notification-system"
+   ]
+  },
+  "servicenow": {
+   "title": "ServiceNow",
+   "signature": [
+    "Design an approval workflow engine: durable state machines, idempotent steps, definitions changing mid-flight",
+    "Design a multi-tenant SaaS service: isolation strategy, noisy neighbors, per-tenant limits",
+    "Design notification or audit systems for a configurable platform"
+   ],
+   "probes": [
+    "Multi-tenancy as the first constraint, not a closing note",
+    "Configurability through constrained extension points rather than arbitrary code",
+    "Upgrade safety: versioned contracts, backward compatibility as discipline"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-notification-system"
+   ]
+  },
+  "shopify": {
+   "title": "Shopify",
+   "signature": [
+    "Design checkout that survives a flash sale: queueing, inventory contention, degradation ladders",
+    "Design inventory reservation across sales channels",
+    "Design a multi-tenant storefront platform where every merchant customizes"
+   ],
+   "probes": [
+    "The merchant framing: degraded search is acceptable, broken checkout never is",
+    "Hot-SKU contention handled structurally",
+    "Multi-tenant fairness: one viral store cannot slow the rest"
+   ],
+   "questions": [
+    "design-flash-sale-system",
+    "design-amazon-shopping-cart"
+   ]
+  },
+  "sierra": {
+   "title": "Sierra",
+   "signature": [
+    "Design an agent that handles subscription cancellation",
+    "Design an agent for refunds, order changes, or appointment booking",
+    "Design guardrails that stop wrong or unsafe agent actions",
+    "Design safe tool calls into a customer's billing or scheduling systems",
+    "Design the evaluation setup that replays recorded conversations against new agent versions"
+   ],
+   "probes": [
+    "Product thinking alongside architecture, including why a user would accept the flow",
+    "Honesty about model failure: confirmations, policy checks, human handoff, and logging",
+    "Communication order: requirements, design, risks, measurement, with check-ins before going deep",
+    "What you would cut for a first version, said out loud"
+   ],
+   "questions": [
+    "design-ai-agent-orchestration",
+    "design-model-evaluation-pipeline",
+    "design-chatgpt"
+   ]
+  },
+  "slack": {
+   "title": "Slack",
+   "signature": [
+    "Design a team chat system with channels and message history",
+    "Design presence showing which users are online right now",
+    "Design push notifications to phones and desktops without duplicates",
+    "Design search over billions of stored messages, scoped per company",
+    "Design a rate limiter capping API calls per app per minute"
+   ],
+   "probes": [
+    "Scope clarified before any parts are drawn: group channels, history, search, ordering",
+    "Building blocks in the right place, with gateways, pub/sub, storage, and presence separated",
+    "Trade-off reasoning with reasons attached, such as per-channel sequence numbers for ordering and client-side dedup by message ID",
+    "Rough math on open connections, messages per second, storage, and fan-out cost for large channels"
+   ],
+   "questions": [
+    "design-whatsapp",
+    "design-discord",
+    "design-notification-system"
+   ]
+  },
+  "snap": {
+   "title": "Snap",
+   "signature": [
+    "Design disappearing messages",
+    "Design Stories that expire after a fixed window",
+    "Design media upload and delivery for photos and video",
+    "Design push notifications for new messages",
+    "Design delivery of augmented reality lens files to phones"
+   ],
+   "probes": [
+    "A clear order: requirements, estimates, architecture, then depth, with real numbers such as storage per day at your assumed scale",
+    "At least one trade-off argued in both directions, for example push against pull for notifications",
+    "Deletion handled as core design, including what happens when a delete job fails and how retries stay safe",
+    "Continuous narration, since silence is the main failure mode, and asking the interviewer questions counts as a strength"
+   ],
+   "questions": [
+    "design-whatsapp",
+    "design-instagram",
+    "design-notification-system"
+   ]
+  },
+  "snowflake": {
+   "title": "Snowflake",
+   "signature": [
+    "Design a data warehouse's storage/compute separation",
+    "Design query scheduling with multi-tenant resource isolation",
+    "Design a caching hierarchy for analytical workloads"
+   ],
+   "probes": [
+    "Columnar and execution fundamentals for engine-adjacent teams",
+    "Data-twist follow-ups: exceeds memory, arrives as streams, contains duplicates",
+    "Cost and elasticity reasoning"
+   ],
+   "questions": [
+    "design-distributed-cache",
+    "design-ad-click-aggregator"
+   ]
+  },
+  "snyk": {
+   "title": "Snyk",
+   "signature": [
+    "Design a dependency vulnerability alert system",
+    "Design a scanning pipeline that runs on every code change and returns results quickly",
+    "Design storage and queries for dependency graphs at scale",
+    "Design the APIs and webhooks for editor and build pipeline integrations"
+   ],
+   "probes": [
+    "Whether the design actually matches the scale you stated",
+    "The reverse index insight, or an equivalent that avoids a full rescan",
+    "Failure thinking: retries, duplicate notifications, partial data, and a paused feed catching up",
+    "Naming idempotency before being asked, and explaining trade-offs clearly while drawing"
+   ],
+   "questions": [
+    "design-notification-system",
+    "design-distributed-job-scheduler",
+    "design-linkedin-connections"
+   ]
+  },
+  "spacex": {
+   "title": "SpaceX",
+   "signature": [
+    "Design a launch telemetry pipeline: priority under shrinking bandwidth, store-and-forward through blackouts, dual real-time/archival paths",
+    "Design command-and-control with exactly-once semantics over unreliable links",
+    "Design constellation management: update rollouts that cannot brick assets, autonomous out-of-contact behavior"
+   ],
+   "probes": [
+    "Bandwidth and physics budgeting: what fits in an eight-minute pass",
+    "Loss-intolerance where it matters: every frame around an anomaly, always recoverable",
+    "Time discipline: source timestamps, clock sync limits, ordering"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-code-deployment-system"
+   ]
+  },
+  "spotify": {
+   "title": "Spotify",
+   "signature": [
+    "Design the backend for shuffle or playlist sync across devices",
+    "Design a podcast search engine",
+    "Design real-time notifications for releases and social features"
+   ],
+   "probes": [
+    "Read-heavy personalization with cache strategy",
+    "Latency where the user is mid-listen",
+    "Incident-style operational thinking (a case-study round probes triage directly)"
+   ],
+   "questions": [
+    "design-recommendation-system",
+    "design-notification-system"
+   ]
+  },
+  "stripe": {
+   "title": "Stripe",
+   "signature": [
+    "Design a rate limiter with graceful behavior under load",
+    "Design a metrics service: high-throughput ingestion, time-series storage, a clean query API",
+    "Design webhook delivery to millions of flaky external endpoints",
+    "Design a distributed LRU cache or an APM system"
+   ],
+   "probes": [
+    "Contract before boxes: endpoints, error semantics, idempotency keys early",
+    "Data-model rigor: schemas whose invariants prevent illegal states",
+    "\"At-least-once plus idempotent consumers\" said with the reasons attached"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-rate-limiter",
+    "design-metrics-monitoring"
+   ]
+  },
+  "supabase": {
+   "title": "Supabase",
+   "signature": [
+    "Design a realtime change feed on Postgres",
+    "Design a multi tenant database platform with strict isolation",
+    "Design a connection pooling layer for serverless clients",
+    "Design permissions using row level security",
+    "Design file storage with per-object access rules"
+   ],
+   "probes": [
+    "Multi tenant thinking: isolation, cost per tenant, and noisy neighbor control",
+    "Authorization applied before delivery rather than after, which is probed hardest",
+    "Recovery through a saved log position, plus buffer limits for subscribers that fall behind",
+    "Early numbers: changes per second, subscribers per project, bytes per message"
+   ],
+   "questions": [
+    "design-live-comment-streaming",
+    "design-dropbox",
+    "design-collaborative-whiteboard"
+   ]
+  },
+  "temporal": {
+   "title": "Temporal",
+   "signature": [
+    "Design a durable job scheduler for millions of future jobs",
+    "Design a distributed task queue with worker leases",
+    "Design a retry system with idempotency keys and backoff",
+    "Design workflow orchestration for payments or order processing"
+   ],
+   "probes": [
+    "Whether guarantees are stated before components appear",
+    "Failure-first design: crashed workers, duplicate messages, slow databases",
+    "Saying plainly that delivery is at least once and the effect becomes exactly once through idempotency",
+    "Naming the shard key out loud, with what it makes cheap and what it makes expensive"
+   ],
+   "questions": [
+    "design-distributed-job-scheduler",
+    "design-distributed-message-queue",
+    "design-payment-system",
+    "design-reminder-alert-system"
+   ]
+  },
+  "tesla": {
+   "title": "Tesla",
+   "signature": [
+    "Design telemetry ingestion from millions of vehicles",
+    "Design fleet-wide over-the-air software updates that can never brick a car",
+    "Design real-time pipelines for factory or energy systems"
+   ],
+   "probes": [
+    "First-principles reasoning over recited architectures",
+    "Update-without-bricking discipline: staged rollout, automatic rollback, golden images",
+    "Bandwidth and connectivity realism for devices in the world"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-code-deployment-system"
+   ]
+  },
+  "toast": {
+   "title": "Toast",
+   "signature": [
+    "Design an offline-capable point of sale system",
+    "Design payment processing for restaurants under card industry security rules",
+    "Design online ordering with menu synchronization",
+    "Design a kitchen display pipeline that stays ordered during a rush"
+   ],
+   "probes": [
+    "Constraint-first thinking: failure conditions named before any boxes are drawn",
+    "Money exactness: an exactly-once story on every payment path, with idempotency keys said early",
+    "Conflict resolution between terminals, including why last-write-wins loses items",
+    "Reconciliation across terminal, cloud, and processor records as the proof nothing was lost"
+   ],
+   "questions": [
+    "design-dropbox",
+    "design-google-docs",
+    "design-payment-system",
+    "design-food-delivery"
+   ]
+  },
+  "together-ai": {
+   "title": "Together AI",
+   "signature": [
+    "Design a model inference API that serves many models for many customers",
+    "Design the scheduler that batches incoming requests for GPU use",
+    "Design token streaming over a long-lived connection",
+    "Design quotas and fair rate limits for thousands of API customers",
+    "Design a job scheduler for a shared GPU training cluster"
+   ],
+   "probes": [
+    "Latency numbers per stage, especially time to first token against a stated target",
+    "GPU scarcity: knowing why batching exists and what a bigger batch costs the first response",
+    "Routing by model, since models are large and not every server holds every one",
+    "Honest trade-offs named for each batching, caching, and scaling choice"
+   ],
+   "questions": [
+    "design-llm-inference-platform",
+    "design-llm-gateway",
+    "design-rate-limiter",
+    "design-gpu-cluster-scheduler"
+   ]
+  },
+  "twilio": {
+   "title": "Twilio",
+   "signature": [
+    "Design an SMS sending API",
+    "Design multi-region message delivery that survives one region failing",
+    "Design a per-customer rate limiter",
+    "Design delivery status callbacks delivered by webhook",
+    "Design storage and near real-time transcription for recorded calls"
+   ],
+   "probes": [
+    "Reliability reasoning offered without hints: idempotency, backoff, and dead-letter handling",
+    "Multi-tenant isolation, so a single noisy customer cannot slow the shared path",
+    "A clear process: requirements and guarantees first, then parts, then failure cases",
+    "Rough math spoken aloud on messages per second, queue depth, and storage"
+   ],
+   "questions": [
+    "design-notification-system",
+    "design-rate-limiter",
+    "design-distributed-message-queue"
+   ]
+  },
+  "twitch": {
+   "title": "Twitch",
+   "signature": [
+    "Design Twitch chat for a million concurrent viewers",
+    "Design live video delivery from streamer to worldwide viewers",
+    "Design viewer counts and presence at scale",
+    "Design clips and highlights from live video",
+    "Design go-live notifications to millions of followers"
+   ],
+   "probes": [
+    "Scale arithmetic stated explicitly before the architecture, not after it",
+    "Two-step fan-out through a per-stream channel to connection servers, with a registry mapping streams to servers",
+    "Overload behavior: rate limits per sender, batching, and which messages you are willing to drop first",
+    "Defense under pressure, since interviewers push one component until it breaks and watch you repair it; behavioral probes appear inside the round"
+   ],
+   "questions": [
+    "design-live-comment-streaming",
+    "design-youtube",
+    "design-notification-system",
+    "design-discord"
+   ]
+  },
+  "two-sigma": {
+   "title": "Two Sigma",
+   "signature": [
+    "Design and implement an in-memory time-series store, a scheduler, or a rate limiter, live",
+    "Design a backtesting platform: no future data leaking into the past, deterministic replay, results cached by input tuple",
+    "Design a feature store serving research (point-in-time) and production (low-latency) consistently"
+   ],
+   "probes": [
+    "Buildable-design judgment: scope the architecture to the hour",
+    "Point-in-time discipline: as-of semantics, no lookahead, corrections explicit",
+    "Precise, calibrated communication throughout"
+   ],
+   "questions": [
+    "design-distributed-cache",
+    "design-rate-limiter"
+   ]
+  },
+  "uber": {
+   "title": "Uber",
+   "signature": [
+    "Design ride matching and dispatch: real-time driver location, supply-demand balancing",
+    "Design surge pricing or a fare-calculation pipeline",
+    "Design location ingestion and ETA computation at city scale"
+   ],
+   "probes": [
+    "Geospatial partitioning and hot-city handling",
+    "Marketplace tradeoffs named explicitly with both sides costed",
+    "Real-time state at scale: driver positions as a firehose"
+   ],
+   "questions": [
+    "design-uber"
+   ]
+  },
+  "unity": {
+   "title": "Unity",
+   "signature": [
+    "Design a game telemetry pipeline for millions of sessions",
+    "Design real-time multiplayer session and presence services",
+    "Design a split of a monolith into services that stay consistent",
+    "Design an object pool that avoids memory churn",
+    "Design an in-engine event system with no direct references between systems"
+   ],
+   "probes": [
+    "Arithmetic out loud: bytes per event to megabytes per second to ingestion servers and queue partitions",
+    "Naming the two-path design (a streaming path for live dashboards, a batch path for complete data) earns credit",
+    "Operations depth beyond the diagram: monitoring, rollout, and what storage costs at this scale",
+    "Client-side realism for games on weak devices: batching, compression, and dropping low-value events when buffers fill"
+   ],
+   "questions": [
+    "design-ad-click-aggregator",
+    "design-metrics-monitoring",
+    "design-distributed-message-queue"
+   ]
+  },
+  "vercel": {
+   "title": "Vercel",
+   "signature": [
+    "Design preview deployments: an isolated environment per pull request, where idle previews cost a routing entry, not a server",
+    "Design a build system: content-keyed caches, per-tenant fairness, burst absorption",
+    "Design serverless function infrastructure: cold starts, scale-to-zero economics"
+   ],
+   "probes": [
+    "Atomicity and rollback instincts: pointer swaps, never in-place mutation",
+    "Multi-tenant economics with free-tier abuse realities",
+    "Failure legibility: builds that fail atomically with errors naming the cause"
+   ],
+   "questions": [
+    "design-code-deployment-system",
+    "design-amazon-lambda"
+   ]
+  },
+  "walmart-global-tech": {
+   "title": "Walmart Global Tech",
+   "signature": [
+    "Design omnichannel inventory with buy-online-pickup-in-store: buffers, reservations, and the physical seam",
+    "Design cart and checkout for Black Friday: waiting rooms, hot-SKU token allocation, degradation ladders",
+    "Design order fulfillment routing across warehouses and stores"
+   ],
+   "probes": [
+    "Inventory-truth honesty: shrink, drift, and conservative promising",
+    "Burst arithmetic on a known calendar with pre-scaled capacity",
+    "Consistency budgets by money-proximity"
+   ],
+   "questions": [
+    "design-flash-sale-system",
+    "design-amazon-shopping-cart"
+   ]
+  },
+  "waymo": {
+   "title": "Waymo",
+   "signature": [
+    "LLD: an in-vehicle pub-sub broker with bounded latency and priority lanes",
+    "LLD: a sensor scene graph tracking objects with explicit unknown states",
+    "Design the scenario simulation platform: deterministic replay, results cached by input tuple, regression gates",
+    "Design fleet telemetry with incident-reconstruction completeness"
+   ],
+   "probes": [
+    "Determinism and replay instincts: versioned everything, seeded randomness",
+    "Hard-edged latency: cycle deadlines, not p99 targets, on-vehicle",
+    "Validation as architecture: \"how do you know it works\" answered structurally"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-distributed-job-scheduler"
+   ]
+  },
+  "wise": {
+   "title": "Wise",
+   "signature": [
+    "Design an international money transfer flow across two currencies",
+    "Design a double entry ledger for money movements",
+    "Design an integration with unreliable bank partners",
+    "Design retries and reconciliation for failed payout steps"
+   ],
+   "probes": [
+    "Whether you ask about failure cases before designing the success case",
+    "Correctness tools named without prompting: idempotency, transactions, reconciliation",
+    "The transfer modeled as a state machine (created, funded, converted, paid out, failed) with each change recorded with a time and a reason",
+    "The customer view: what the sender sees while a partner bank is slow, plus monitoring for transfers stuck in one state"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-distributed-message-queue",
+    "design-metrics-monitoring"
+   ]
+  },
+  "wiz": {
+   "title": "Wiz",
+   "signature": [
+    "Design the cloud inventory pipeline: snapshot plus event planes, rate-limit budgets spent like money",
+    "Design the Security Graph with interactive attack-path queries",
+    "Design risk prioritization that beats alert fatigue"
+   ],
+   "probes": [
+    "API-constrained ingestion realism",
+    "Graph thinking at scale: precompute versus traversal, incremental updates",
+    "Security-of-the-security-platform instincts: credentials, isolation, the platform as target"
+   ],
+   "questions": [
+    "design-web-crawler",
+    "design-metrics-monitoring"
+   ]
+  },
+  "workday": {
+   "title": "Workday",
+   "signature": [
+    "Design a payroll run: deterministic calculation as a pure function of effective-dated inputs, retroactivity handled explicitly",
+    "Design open enrollment: configuration-heavy, burst-loaded, never-lose-elections",
+    "Design org-structure modeling with effective dating and hierarchical security"
+   ],
+   "probes": [
+    "Effective-dated thinking: as-of queries and retroactive recomputation",
+    "Configurability without chaos across differently configured customers",
+    "People-data privacy raised unprompted"
+   ],
+   "questions": [
+    "design-payment-system",
+    "design-google-calendar"
+   ]
+  },
+  "xai": {
+   "title": "xAI",
+   "signature": [
+    "Design a multi-level API rate limiter (per-user, per-key, global): the most-reported prompt, often crossing into implementation",
+    "Design a follower push-notification system with celebrity hot spots",
+    "Design recoverable iterators or stateful components that checkpoint and resume after failure",
+    "Infrastructure with a training flavor: job scheduling and health-checking across large GPU fleets"
+   ],
+   "probes": [
+    "Implementation credibility: every box on the diagram should have a code-level sketch behind it",
+    "Failure handling as a first-class concern: checkpointing, retries, idempotency before being asked",
+    "Speed: a working end-to-end design in about 15 minutes, then depth"
+   ],
+   "questions": [
+    "design-rate-limiter",
+    "design-notification-system"
+   ]
+  },
+  "zoom": {
+   "title": "Zoom",
+   "signature": [
+    "Design a video conferencing service",
+    "Design a chat system for millions of users",
+    "Design a notification service with retries and rate limits",
+    "Scale an existing service to ten times its load without downtime"
+   ],
+   "probes": [
+    "Requirements clarified, including meeting size, screen sharing, and recording, before any boxes are drawn",
+    "Latency respected in every choice, with a reason given for the transport",
+    "Trade-offs named without being asked, such as SFU forwarding against MCU mixing",
+    "Regional media servers with nearest-server routing instead of one large server"
+   ],
+   "questions": [
+    "design-zoom",
+    "design-whatsapp",
+    "design-notification-system"
+   ]
+  },
+  "zoox": {
+   "title": "Zoox",
+   "signature": [
+    "Design a fleet telemetry and monitoring pipeline for hundreds of vehicles",
+    "Design ride requests, dispatch, and vehicle assignment for a robotaxi service",
+    "Design a real-time vehicle health service with a tight delay budget",
+    "Design a remote assistance system for a stuck vehicle",
+    "Design a simulation results store"
+   ],
+   "probes": [
+    "Requirements and numbers before boxes: delay budgets, message rates, and failure rules",
+    "Worst-case delay versus average delay, because vehicle systems are judged on the worst case",
+    "A stated failure story for every component, volunteered before the interviewer asks",
+    "Raising safety yourself when a choice risks the rider, then choosing the careful side"
+   ],
+   "questions": [
+    "design-metrics-monitoring",
+    "design-uber",
+    "design-distributed-message-queue"
+   ]
+  }
+ },
+ "roadmaps": [
+  {
+   "slug": "1-day-plan",
+   "title": "1-day plan: the interview is tomorrow",
+   "summary": "This plan uses one day and about 6 hours to cover the framework, the one-page sheet, the key numbers, 4 patterns, and 2 questions practiced out loud.",
+   "steps": [
+    {
+     "title": "Morning: the structure (2 hours)",
+     "focus": "",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "system-design-in-one-page"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "latency-numbers"
+      }
+     ],
+     "done_when": "You are done with the morning when you can write the seven steps and their minutes from memory, and turn daily users into requests per second without a calculator."
+    },
+    {
+     "title": "Afternoon: four patterns and two questions (3 hours)",
+     "focus": "",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      },
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      },
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "trade-offs"
+      },
+      {
+       "kind": "question",
+       "slug": "design-tinyurl"
+      },
+      {
+       "kind": "question",
+       "slug": "design-instagram"
+      },
+      {
+       "kind": "question",
+       "slug": "design-twitter"
+      }
+     ],
+     "done_when": "You are done with the afternoon when you have completed both questions against the timer and you hold a list of six things you missed."
+    }
+   ]
+  },
+  {
+   "slug": "1-week-plan",
+   "title": "1-week crash plan",
+   "summary": "Triage for an interview a few days away, at two to three hours a day: the essentials and practice, nothing else.",
+   "steps": [
+    {
+     "title": "The plan: day 1",
+     "focus": "Interview framework, estimation, non-functional requirements",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "non-functional-requirements"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "The plan: day 2",
+     "focus": "Core patterns: caching, load balancing, sharding, replication",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      },
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      },
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "The plan: day 3",
+     "focus": "More patterns: consistency and CAP, message queues, rate limiting, indexing",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "cap-theorem"
+      },
+      {
+       "kind": "pattern",
+       "slug": "message-queues"
+      },
+      {
+       "kind": "pattern",
+       "slug": "rate-limiting"
+      },
+      {
+       "kind": "pattern",
+       "slug": "database-indexing"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "The plan: day 4",
+     "focus": "Practice: Design TinyURL and Design Instagram",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-tinyurl"
+      },
+      {
+       "kind": "question",
+       "slug": "design-instagram"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "The plan: day 5",
+     "focus": "Practice: Design WhatsApp and Design Uber",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-whatsapp"
+      },
+      {
+       "kind": "question",
+       "slug": "design-uber"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "The plan: day 6",
+     "focus": "One hard question (Netflix or Dropbox), then review trade-offs and common mistakes",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-netflix"
+      },
+      {
+       "kind": "question",
+       "slug": "design-dropbox"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "trade-offs"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "The plan: day 7",
+     "focus": "A timed mock interview, then review your weak spots",
+     "items": [],
+     "done_when": ""
+    }
+   ]
+  },
+  {
+   "slug": "2-week-plan",
+   "title": "2-week system design sprint",
+   "summary": "A focused sprint at one to two hours a day, for an interview a couple of weeks out.",
+   "steps": [
+    {
+     "title": "Week 1: build the foundation: day 1",
+     "focus": "The interview framework, estimation, and non-functional requirements",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "non-functional-requirements"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: build the foundation: day 2",
+     "focus": "Caching and load balancing",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      },
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: build the foundation: day 3",
+     "focus": "Sharding and partitioning and replication",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      },
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: build the foundation: day 4",
+     "focus": "Consistency models and the CAP theorem",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "consistency-models"
+      },
+      {
+       "kind": "pattern",
+       "slug": "cap-theorem"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: build the foundation: day 5",
+     "focus": "Message queues and rate limiting",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "message-queues"
+      },
+      {
+       "kind": "pattern",
+       "slug": "rate-limiting"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: build the foundation: day 6",
+     "focus": "SQL vs NoSQL, database indexing, consistent hashing, and trade-offs",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "sql-vs-nosql"
+      },
+      {
+       "kind": "pattern",
+       "slug": "database-indexing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "consistent-hashing"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "trade-offs"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: build the foundation: day 7",
+     "focus": "Review: re-explain the 11 patterns from days 2 to 6 from memory, 2 minutes each",
+     "items": [],
+     "done_when": "You are done with week 1 when you can say what each of those patterns solves, one trade-off it carries, and one situation where you would not reach for it. Do this without the page open. If you need the page, that pattern is not learned yet."
+    },
+    {
+     "title": "Week 2: apply to questions: day 8",
+     "focus": "Design TinyURL end to end",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-tinyurl"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: apply to questions: day 9",
+     "focus": "Design Instagram or Twitter (feed and timeline)",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-instagram"
+      },
+      {
+       "kind": "question",
+       "slug": "design-twitter"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: apply to questions: day 10",
+     "focus": "Design WhatsApp (a real-time chat system)",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-whatsapp"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: apply to questions: day 11",
+     "focus": "Design Uber (a geo system)",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-uber"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: apply to questions: day 12",
+     "focus": "Design a web crawler or a notification system",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-web-crawler"
+      },
+      {
+       "kind": "question",
+       "slug": "design-notification-system"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: apply to questions: day 13",
+     "focus": "A timed mock interview under real conditions",
+     "items": [],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: apply to questions: day 14",
+     "focus": "Review your weak spots and redo one question",
+     "items": [],
+     "done_when": "You are done with week 2 when the first four minutes of a question you have never seen feel automatic."
+    }
+   ]
+  },
+  {
+   "slug": "3-month-plan",
+   "title": "3-month study plan",
+   "summary": "This 12-week plan takes 30 to 45 minutes a day and covers all 30 patterns, 8 timed questions, 4 deep dives, and 3 mock interviews.",
+   "steps": [
+    {
+     "title": "Weeks 1 to 4: fundamentals and core patterns: day 1",
+     "focus": "Interview framework, core components, estimation with latency numbers, non-functional requirements | The seven framework steps and their minutes",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "core-components"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "latency-numbers"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "non-functional-requirements"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 1 to 4: fundamentals and core patterns: day 2",
+     "focus": "Load balancing, proxies, caching, CDN | The path of one request, from client to database",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "proxies"
+      },
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      },
+      {
+       "kind": "pattern",
+       "slug": "cdn"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 1 to 4: fundamentals and core patterns: day 3",
+     "focus": "Replication, sharding and partitioning, consistent hashing, database indexing | The four patterns of this week, then read SQL vs NoSQL",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      },
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      },
+      {
+       "kind": "pattern",
+       "slug": "consistent-hashing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "database-indexing"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "sql-vs-nosql"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 1 to 4: fundamentals and core patterns: day 4",
+     "focus": "Consistency models, CAP theorem, message queues, rate limiting | All 12 patterns, then read Design TinyURL once",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "consistency-models"
+      },
+      {
+       "kind": "pattern",
+       "slug": "cap-theorem"
+      },
+      {
+       "kind": "pattern",
+       "slug": "message-queues"
+      },
+      {
+       "kind": "pattern",
+       "slug": "rate-limiting"
+      },
+      {
+       "kind": "question",
+       "slug": "design-tinyurl"
+      }
+     ],
+     "done_when": "You are done with weeks 1 to 4 when you can explain each of the 12 patterns in two minutes with the page closed, and state the seven framework steps with their time budget."
+    },
+    {
+     "title": "Weeks 5 to 8: eight timed questions: day 5",
+     "focus": "API gateway | Rate limiter | Bloom filters | Web crawler",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "api-gateway"
+      },
+      {
+       "kind": "question",
+       "slug": "design-rate-limiter"
+      },
+      {
+       "kind": "pattern",
+       "slug": "bloom-filters"
+      },
+      {
+       "kind": "question",
+       "slug": "design-web-crawler"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 5 to 8: eight timed questions: day 6",
+     "focus": "Long polling, WebSockets, and SSE | WhatsApp | Backpressure | Twitter",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "long-polling-websockets-sse"
+      },
+      {
+       "kind": "question",
+       "slug": "design-whatsapp"
+      },
+      {
+       "kind": "pattern",
+       "slug": "backpressure"
+      },
+      {
+       "kind": "question",
+       "slug": "design-twitter"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 5 to 8: eight timed questions: day 7",
+     "focus": "Idempotency | Payment system | Distributed locking | Ticketmaster",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "idempotency"
+      },
+      {
+       "kind": "question",
+       "slug": "design-payment-system"
+      },
+      {
+       "kind": "pattern",
+       "slug": "distributed-locking"
+      },
+      {
+       "kind": "question",
+       "slug": "design-ticketmaster"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 5 to 8: eight timed questions: day 8",
+     "focus": "Circuit breaker | Uber | Outbox pattern | Notification system",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "circuit-breaker"
+      },
+      {
+       "kind": "question",
+       "slug": "design-uber"
+      },
+      {
+       "kind": "pattern",
+       "slug": "outbox-pattern"
+      },
+      {
+       "kind": "question",
+       "slug": "design-notification-system"
+      }
+     ],
+     "done_when": "You are done with weeks 5 to 8 when you can take any of the eight questions from a blank page to a design you can defend in 45 minutes."
+    },
+    {
+     "title": "Weeks 9 and 10: the last patterns and four deep dives: day 9",
+     "focus": "Quorum, leader election | Heartbeats, gossip protocol | Write-ahead log | Dynamo | Raft",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "quorum"
+      },
+      {
+       "kind": "pattern",
+       "slug": "leader-election"
+      },
+      {
+       "kind": "pattern",
+       "slug": "heartbeats"
+      },
+      {
+       "kind": "pattern",
+       "slug": "gossip-protocol"
+      },
+      {
+       "kind": "pattern",
+       "slug": "write-ahead-log"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "dynamo-key-value-store"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "raft-consensus"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 9 and 10: the last patterns and four deep dives: day 10",
+     "focus": "Checksums, logical clocks | Distributed transactions, event sourcing and CQRS | Batch vs stream processing | Kafka | Spanner",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "checksums"
+      },
+      {
+       "kind": "pattern",
+       "slug": "logical-clocks"
+      },
+      {
+       "kind": "pattern",
+       "slug": "distributed-transactions"
+      },
+      {
+       "kind": "pattern",
+       "slug": "event-sourcing-cqrs"
+      },
+      {
+       "kind": "pattern",
+       "slug": "batch-vs-stream-processing"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "kafka-distributed-messaging"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "spanner-global-sql"
+      }
+     ],
+     "done_when": "You are done with weeks 9 and 10 when you can name the one idea each of the four systems is known for, and say which patterns it combines."
+    },
+    {
+     "title": "Weeks 11 and 12: mocks and repair: day 11",
+     "focus": "Read the annotated mock interview | Mock 1: Dropbox | Score it against common mistakes | Repair your weakest area | Mock 2: YouTube | Flashcards",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "mock-interview-walkthrough"
+      },
+      {
+       "kind": "question",
+       "slug": "design-dropbox"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      },
+      {
+       "kind": "question",
+       "slug": "design-youtube"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "flashcards"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Weeks 11 and 12: mocks and repair: day 12",
+     "focus": "Repair your second weakest area | Mock 3 with another person: mock interviews | Read communication tips | Read your company page in the company index | Repeat your weakest question from weeks 5 to 8 | System design in one page",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "communication-tips"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "system-design-in-one-page"
+      }
+     ],
+     "done_when": "You are done with weeks 11 and 12 when you can begin a question you have never seen and know what your first five minutes contain."
+    }
+   ]
+  },
+  {
+   "slug": "6-week-plan",
+   "title": "6-week study plan",
+   "summary": "Build real depth from a baseline at about an hour a day, covering all 30 patterns and all 19 deep dives.",
+   "steps": [
+    {
+     "title": "Week 1: Fundamentals",
+     "focus": "",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "non-functional-requirements"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "trade-offs"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      }
+     ],
+     "done_when": "You are done with this week when you can state the seven steps of the framework from memory, with their time budget, and size a system to requests per second and storage per year without a calculator."
+    },
+    {
+     "title": "Week 2: The 12 core patterns",
+     "focus": "",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      },
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      },
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      },
+      {
+       "kind": "pattern",
+       "slug": "consistency-models"
+      },
+      {
+       "kind": "pattern",
+       "slug": "cap-theorem"
+      },
+      {
+       "kind": "pattern",
+       "slug": "consistent-hashing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "message-queues"
+      },
+      {
+       "kind": "pattern",
+       "slug": "rate-limiting"
+      },
+      {
+       "kind": "pattern",
+       "slug": "cdn"
+      },
+      {
+       "kind": "pattern",
+       "slug": "database-indexing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "bloom-filters"
+      }
+     ],
+     "done_when": "You are done with this week when you can re-explain each one from memory in two minutes, including one trade-off and one situation where you would not use it."
+    },
+    {
+     "title": "Week 3: Core questions, plus the delivery patterns",
+     "focus": "",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-tinyurl"
+      },
+      {
+       "kind": "question",
+       "slug": "design-instagram"
+      },
+      {
+       "kind": "question",
+       "slug": "design-twitter"
+      },
+      {
+       "kind": "question",
+       "slug": "design-whatsapp"
+      },
+      {
+       "kind": "question",
+       "slug": "design-rate-limiter"
+      },
+      {
+       "kind": "question",
+       "slug": "design-notification-system"
+      },
+      {
+       "kind": "pattern",
+       "slug": "proxies"
+      },
+      {
+       "kind": "pattern",
+       "slug": "api-gateway"
+      },
+      {
+       "kind": "pattern",
+       "slug": "long-polling-websockets-sse"
+      },
+      {
+       "kind": "pattern",
+       "slug": "backpressure"
+      }
+     ],
+     "done_when": "You are done with this week when you can take any of those six questions from a blank page to a defended design in 45 minutes."
+    },
+    {
+     "title": "Week 4: Harder questions, plus the failure patterns",
+     "focus": "",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-uber"
+      },
+      {
+       "kind": "question",
+       "slug": "design-netflix"
+      },
+      {
+       "kind": "question",
+       "slug": "design-dropbox"
+      },
+      {
+       "kind": "question",
+       "slug": "design-web-crawler"
+      },
+      {
+       "kind": "question",
+       "slug": "design-payment-system"
+      },
+      {
+       "kind": "question",
+       "slug": "design-flash-sale-system"
+      },
+      {
+       "kind": "pattern",
+       "slug": "quorum"
+      },
+      {
+       "kind": "pattern",
+       "slug": "leader-election"
+      },
+      {
+       "kind": "pattern",
+       "slug": "heartbeats"
+      },
+      {
+       "kind": "pattern",
+       "slug": "checksums"
+      },
+      {
+       "kind": "pattern",
+       "slug": "idempotency"
+      },
+      {
+       "kind": "pattern",
+       "slug": "distributed-locking"
+      },
+      {
+       "kind": "pattern",
+       "slug": "write-ahead-log"
+      },
+      {
+       "kind": "pattern",
+       "slug": "circuit-breaker"
+      }
+     ],
+     "done_when": "You are done with this week when you can answer \"what happens when that node dies\" for every box you draw."
+    },
+    {
+     "title": "Week 5: Advanced questions, data patterns, and deep dives",
+     "focus": "",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-unique-id-generator"
+      },
+      {
+       "kind": "question",
+       "slug": "design-recommendation-system"
+      },
+      {
+       "kind": "question",
+       "slug": "design-google-docs"
+      },
+      {
+       "kind": "question",
+       "slug": "design-distributed-message-queue"
+      },
+      {
+       "kind": "question",
+       "slug": "design-stock-exchange"
+      },
+      {
+       "kind": "question",
+       "slug": "design-ad-click-aggregator"
+      },
+      {
+       "kind": "pattern",
+       "slug": "batch-vs-stream-processing"
+      },
+      {
+       "kind": "pattern",
+       "slug": "distributed-transactions"
+      },
+      {
+       "kind": "pattern",
+       "slug": "event-sourcing-cqrs"
+      },
+      {
+       "kind": "pattern",
+       "slug": "outbox-pattern"
+      },
+      {
+       "kind": "pattern",
+       "slug": "gossip-protocol"
+      },
+      {
+       "kind": "pattern",
+       "slug": "logical-clocks"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "gfs-distributed-file-system"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "bigtable-wide-column-store"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "dynamo-key-value-store"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "hdfs-file-storage"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "cassandra-wide-column-db"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "zookeeper-coordination"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "chubby-distributed-locking"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "raft-consensus"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "dynamodb-managed-nosql"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "aurora-cloud-native-database"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "spanner-global-sql"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "kafka-distributed-messaging"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "mapreduce-batch-processing"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "memcached-at-facebook"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "redis-internals"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "borg-kubernetes"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "flink-stream-processing"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "elasticsearch-lucene"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "hnsw-vector-search"
+      }
+     ],
+     "done_when": "You are done with this week when you can name the one idea each system is famous for, in a sentence."
+    },
+    {
+     "title": "Week 6: Mocks and polish",
+     "focus": "",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "communication-tips"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "senior-vs-staff-expectations"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "flashcards"
+      }
+     ],
+     "done_when": "You are done when you can walk into a question you have never seen and still know what your first four minutes look like."
+    }
+   ]
+  },
+  {
+   "slug": "engineering-manager-plan",
+   "title": "Engineering manager plan",
+   "summary": "A three-week plan at about one hour a day for engineering managers and tech leads who face a system design round in a management loop.",
+   "steps": [
+    {
+     "title": "Week 1: the framework and ten patterns: day 1",
+     "focus": "The interview framework and non-functional requirements",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "non-functional-requirements"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the framework and ten patterns: day 2",
+     "focus": "Caching and load balancing",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      },
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the framework and ten patterns: day 3",
+     "focus": "Replication and sharding and partitioning",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      },
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the framework and ten patterns: day 4",
+     "focus": "Consistency models and message queues",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "consistency-models"
+      },
+      {
+       "kind": "pattern",
+       "slug": "message-queues"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the framework and ten patterns: day 5",
+     "focus": "Idempotency and rate limiting",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "idempotency"
+      },
+      {
+       "kind": "pattern",
+       "slug": "rate-limiting"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the framework and ten patterns: day 6",
+     "focus": "Circuit breaker and backpressure",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "circuit-breaker"
+      },
+      {
+       "kind": "pattern",
+       "slug": "backpressure"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the framework and ten patterns: day 7",
+     "focus": "Trade-offs, then explain all ten patterns out loud without notes, 2 minutes each",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "trade-offs"
+      }
+     ],
+     "done_when": "You are done with week 1 when you can give the three lines for all ten patterns with every page closed, and can name the seven steps of the framework in order."
+    },
+    {
+     "title": "Week 2: four questions: day 8",
+     "focus": "Estimation and latency numbers, then produce only the numbers for two questions from the catalog",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "latency-numbers"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: four questions: day 9",
+     "focus": "Design a payment system: failure handling and duplicate requests",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-payment-system"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: four questions: day 10",
+     "focus": "Design a metrics and monitoring system: the system behind your own alerts",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-metrics-monitoring"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: four questions: day 11",
+     "focus": "Design a code deployment system: staged rollout and rollback",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-code-deployment-system"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: four questions: day 12",
+     "focus": "Design a flash sale system: a load peak and limited stock",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-flash-sale-system"
+      }
+     ],
+     "done_when": "You are done with week 2 when every answer contains a number that changed a decision, a named failure with its handling, and one sentence about cost."
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 15",
+     "focus": "Record a full answer to an unseen question, such as design a hotel reservation system",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-hotel-reservation"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 16",
+     "focus": "Listen to the recording with communication tips open, and note each decision you made without stating a reason",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "communication-tips"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 17",
+     "focus": "Senior vs staff expectations: mark the behaviors missing from your recording",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "senior-vs-staff-expectations"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 18",
+     "focus": "The annotated mock interview, then practice answering three challenges to your own design",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "mock-interview-walkthrough"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 19",
+     "focus": "A live mock with a peer or a mock interview",
+     "items": [],
+     "done_when": ""
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 20",
+     "focus": "Repeat the mock question alone and correct the two largest problems",
+     "items": [],
+     "done_when": ""
+    },
+    {
+     "title": "Week 3: self-review, level check, and a live mock: day 21",
+     "focus": "Common mistakes and the one-page summary, then stop",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "system-design-in-one-page"
+      }
+     ],
+     "done_when": "You are done with week 3 when you have completed one recorded answer and one live mock, and the second contained fewer unexplained decisions than the first."
+    }
+   ]
+  },
+  {
+   "slug": "new-grad-plan",
+   "title": "New grad and junior plan",
+   "summary": "A four-week plan at about 45 minutes a day for students, new graduates and junior engineers who face an entry-level system design round.",
+   "steps": [
+    {
+     "title": "Week 1: the basics: day 1",
+     "focus": "The client, the server, and the path of one request in core components. Look up each unknown word in the glossary.",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "core-components"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the basics: day 2",
+     "focus": "The whole subject on one page, read twice",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "system-design-in-one-page"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the basics: day 3",
+     "focus": "Databases: SQL vs NoSQL",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "sql-vs-nosql"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the basics: day 4",
+     "focus": "Caches: caching strategies",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "caching-strategies"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the basics: day 5",
+     "focus": "Load balancers: layer 4 vs layer 7 load balancing",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "l4-vs-l7-load-balancing"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the basics: day 6",
+     "focus": "The interview framework and non-functional requirements",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "non-functional-requirements"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 1: the basics: day 7",
+     "focus": "Estimation, then draw the path of one request on a blank page without notes",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      }
+     ],
+     "done_when": "You are done with week 1 when you can draw a client, a load balancer, two application servers, a cache, and a database from memory. You must also be able to say in one sentence what each of the five parts does."
+    },
+    {
+     "title": "Week 2: eight core patterns: day 8",
+     "focus": "Caching",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "caching"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: eight core patterns: day 9",
+     "focus": "Load balancing",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "load-balancing"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: eight core patterns: day 10",
+     "focus": "Database indexing",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "database-indexing"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: eight core patterns: day 11",
+     "focus": "Replication",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "replication"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: eight core patterns: day 12",
+     "focus": "Sharding and partitioning",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "sharding-partitioning"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: eight core patterns: day 13",
+     "focus": "Message queues and rate limiting",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "message-queues"
+      },
+      {
+       "kind": "pattern",
+       "slug": "rate-limiting"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 2: eight core patterns: day 14",
+     "focus": "CDN, then explain all eight patterns out loud, 2 minutes each",
+     "items": [
+      {
+       "kind": "pattern",
+       "slug": "cdn"
+      }
+     ],
+     "done_when": "You are done with week 2 when you can give those three sentences for all eight patterns with every page closed."
+    },
+    {
+     "title": "Week 3: four simpler questions: day 21",
+     "focus": "Design a notification system, timed attempt only",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-notification-system"
+      }
+     ],
+     "done_when": "You are done with week 3 when you can spend the first 5 minutes of a question on requirements without being reminded. Your written list of differences should also be shorter for the third question than for the first."
+    },
+    {
+     "title": "Week 4: mocks: day 22",
+     "focus": "Compare the notification system answer from day 21 with the walkthrough, then read common mistakes",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 4: mocks: day 23",
+     "focus": "Communication tips and the annotated mock interview",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "communication-tips"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "mock-interview-walkthrough"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 4: mocks: day 24",
+     "focus": "Mock 1: an unseen question such as design a gaming leaderboard, recorded",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-gaming-leaderboard"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 4: mocks: day 25",
+     "focus": "Listen to the recording, then use the flashcards for every term you could not explain",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "flashcards"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Week 4: mocks: day 26",
+     "focus": "Mock 2 with another person: a friend, a classmate, or a mock interview",
+     "items": [],
+     "done_when": ""
+    },
+    {
+     "title": "Week 4: mocks: day 28",
+     "focus": "Read trade-offs and the one-page summary, then stop",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "trade-offs"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "system-design-in-one-page"
+      }
+     ],
+     "done_when": "You are done with week 4 when you have finished two full 45-minute answers on unseen questions without stopping to consult a page."
+    }
+   ]
+  },
+  {
+   "slug": "senior-staff-refresher",
+   "title": "Senior and staff refresher",
+   "summary": "For experienced engineers who have not interviewed in years: a cold diagnostic first, then only the gaps it finds.",
+   "steps": [
+    {
+     "title": "Step 1: the diagnostic, before you read anything",
+     "focus": "",
+     "items": [
+      {
+       "kind": "question",
+       "slug": "design-ticketmaster"
+      },
+      {
+       "kind": "question",
+       "slug": "design-proximity-service"
+      },
+      {
+       "kind": "question",
+       "slug": "design-zoom"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Step 2: score yourself",
+     "focus": "",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Step 4: fill only your gaps",
+     "focus": "",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "flashcards"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "interview-framework"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "estimation"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "latency-numbers"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "borg-kubernetes"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "flink-stream-processing"
+      },
+      {
+       "kind": "deep_dive",
+       "slug": "redis-internals"
+      }
+     ],
+     "done_when": ""
+    },
+    {
+     "title": "Step 5: rehearse the performance",
+     "focus": "",
+     "items": [
+      {
+       "kind": "cheat_sheet",
+       "slug": "mock-interview-walkthrough"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "common-mistakes"
+      },
+      {
+       "kind": "cheat_sheet",
+       "slug": "communication-tips"
+      }
+     ],
+     "done_when": ""
+    }
+   ]
+  }
+ ]
+}

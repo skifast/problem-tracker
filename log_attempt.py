@@ -14,6 +14,12 @@ Input: one object or a list of objects:
                  next_drill: {"kind": "problem"|"drill", "title", "problem_name",
                               "description", "minutes"} -- added to the Next up list
 
+System design sessions: add "type": "design" and use
+  title or question (catalog title/slug), kind (practice/mock/interview), minutes,
+  scores {step number or name: 1-4}, patterns_used, patterns_missed (names or slugs),
+  missed, notes, diagram_url, gap_tags (design list), takeaway, interview, session_at,
+  coach {feedback, gap_tags, takeaway, next_drill} -- next_drill goes on the design list.
+
 If problem_url is missing, the name is looked up (case-insensitive) in your
 tracked problems and the NeetCode catalog to fill in url/category/source, so
 the attempt also counts as a review. Problems that aren't on NeetCode/LeetCode
@@ -26,6 +32,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import design
 import prep
 
 DB_PATH = Path(__file__).parent / "problems.db"
@@ -43,8 +50,42 @@ def match_interview(con, text: str):
     return None
 
 
+def resolve_design(con, item: dict) -> dict:
+    a = dict(item)
+    if not (a.get("title") or a.get("question")):
+        raise ValueError(f"a design session needs a title or question: {item!r}")
+    a["_question_slug"] = design.question_by_title(a.get("question") or a.get("title"))
+    m = match_interview(con, a.pop("interview", "") or "")
+    a["interview_id"], a["_interview_title"] = (m[0], m[1]) if m else (a.get("interview_id"), None)
+    bad = [t for t in a.get("gap_tags", []) if t not in design.DESIGN_GAP_TAGS]
+    if bad:
+        raise ValueError(f"unknown design gap_tags {bad}; allowed: {design.DESIGN_GAP_TAGS}")
+    return a
+
+
+def write_design(con, a: dict) -> int:
+    sid = design.log_session(
+        con, title=a.get("title", ""), question=a.get("question", ""), kind=a.get("kind", "practice"),
+        minutes=a.get("minutes"), scores=a.get("scores"), patterns_used=a.get("patterns_used", []),
+        patterns_missed=a.get("patterns_missed", []), missed=a.get("missed", ""), notes=a.get("notes", ""),
+        diagram_url=a.get("diagram_url", ""), gap_tags=a.get("gap_tags", []), takeaway=a.get("takeaway", ""),
+        interview_id=a.get("interview_id"), session_at=a.get("session_at"))
+    c = a.get("coach")
+    if c:
+        nd = prep.normalize_drill(c.get("next_drill"))
+        feedback = c.get("feedback", "")
+        if nd:
+            est = f" (about {nd['minutes']} min)" if nd.get("minutes") else ""
+            feedback += f"\n\nNext up: {nd['title']}{est}. Added to your design Next up list."
+        design.save_design_coaching(con, sid, feedback, c.get("gap_tags", []),
+                                    c.get("takeaway") or a.get("takeaway", ""), nd)
+    return sid
+
+
 def resolve(con, item: dict) -> dict:
     """Fill url/category/source/interview_id; returns what will be written."""
+    if item.get("type") == "design":
+        return resolve_design(con, item)
     a = dict(item)
     if not a.get("problem_name") or a.get("outcome") not in prep.OUTCOMES:
         raise ValueError(f"each attempt needs problem_name and outcome in {prep.OUTCOMES}: {item!r}")
@@ -102,16 +143,23 @@ def main(argv=None) -> int:
         return 1
     con = sqlite3.connect(args.db)
     con.execute("PRAGMA foreign_keys = ON")
-    prep.init_prep_tables(con)  # safe on a DB the dashboard hasn't opened yet
+    design.init_design_tables(con)  # safe on a DB the dashboard hasn't opened yet (includes prep tables)
 
     resolved = [resolve(con, it) for it in items]  # validate everything before writing anything
     results = []
     for a in resolved:
-        row = {"problem": a["problem_name"], "outcome": a["outcome"],
-               "linked_to": a.get("problem_url") or "(no link; custom problem)",
-               "interview": a.get("_interview_title")}
-        if not args.dry_run:
-            row["attempt_id"] = write(con, a)
+        if a.get("type") == "design":
+            row = {"design_session": a.get("title") or a.get("question"),
+                   "catalog_question": a["_question_slug"] or "(not in catalog)",
+                   "interview": a.get("_interview_title")}
+            if not args.dry_run:
+                row["session_id"] = write_design(con, a)
+        else:
+            row = {"problem": a["problem_name"], "outcome": a["outcome"],
+                   "linked_to": a.get("problem_url") or "(no link; custom problem)",
+                   "interview": a.get("_interview_title")}
+            if not args.dry_run:
+                row["attempt_id"] = write(con, a)
         results.append(row)
     print(json.dumps({"dry_run": args.dry_run, "attempts": results}, indent=2))
     return 0

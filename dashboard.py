@@ -11,6 +11,8 @@ import streamlit as st
 
 import calendar_ics
 import coach
+import design
+import design_coach
 import practice_coach
 import prep
 import skitheme
@@ -61,6 +63,7 @@ def init_db():
             );
         """)
         prep.init_prep_tables(con)  # attempts + interviews (prep.py)
+        design.init_design_tables(con)  # system design sessions + roadmap progress (design.py)
 
 # ── Queries ───────────────────────────────────────────────────────────────────
 
@@ -530,13 +533,13 @@ def show_dataframe(data: pd.DataFrame, **kwargs):
 
 PICK_PROMPT = "— Search tracked + NeetCode catalog problems —"
 
-def pick_selectbox(container, label, options):
+def pick_selectbox(container, label, options, prompt: str = PICK_PROMPT):
     """Selectbox that starts empty. Returns None until something is picked."""
     try:
-        return container.selectbox(label, options, index=None, placeholder=PICK_PROMPT)
+        return container.selectbox(label, options, index=None, placeholder=prompt)
     except TypeError:  # no index=None / placeholder before Streamlit 1.27
-        choice = container.selectbox(label, [PICK_PROMPT] + list(options))
-        return None if choice == PICK_PROMPT else choice
+        choice = container.selectbox(label, [prompt] + list(options))
+        return None if choice == prompt else choice
 
 def toggle(container, label, key):
     # Check the st module, not the container: on old Streamlit, a missing method
@@ -746,10 +749,25 @@ def render_tonight(df: pd.DataFrame, done: set):
         for _, a in takeaways.iterrows():
             st.markdown(f"- **{a['problem_name']}**: {a['takeaway']}")
 
-    # 4. What the coach queued up
+    # 4. Tonight's system design step (from the active plan)
+    with db() as con:
+        plan = design.active_plan(con)
+        status = design.plan_status(con, plan)
+    cur = status["current"]
+    if cur is not None:
+        step = plan["steps"][cur]
+        tonight = "date" in step and date.fromisoformat(step["date"]) == date.today()
+        mins = f" · about {step['minutes']} min" if step.get("minutes") else ""
+        st.subheader(":material/architecture: System design " + ("tonight" if tonight else "next"))
+        st.markdown(f"**{step['title']}**{mins}  \n" + (step.get("focus") or "")
+                    + "  \nOpen the **System Design** tab to work through it.")
+        if status["behind"]:
+            st.caption(f"{len(status['behind'])} earlier design step(s) still open.")
+
+    # 5. What the coach queued up
     render_next_up("t")
 
-    # 5. Fresh problems in the interview's topics
+    # 6. Fresh problems in the interview's topics
     if focus:
         st.subheader(":material/flag: New problems for the interview topics")
         fresh = prep.new_focus_problems(load_catalog(), df, focus)
@@ -758,7 +776,7 @@ def render_tonight(df: pd.DataFrame, done: set):
         for _, row in fresh.iterrows():
             render_card(row, "tn", reason=f"Untried {row['category']} problem")
 
-    # 6. Spaced-repetition reviews, boosted toward the focus topics
+    # 7. Spaced-repetition reviews, boosted toward the focus topics
     st.subheader(":material/downhill_skiing: Reviews")
     capacity = st.select_slider("How many reviews tonight", options=CAPACITY_OPTIONS, value=3, key="tonight_cap")
     queue = build_queue(df, capacity, done, score_fn=prep.make_plan_scorer(score_row, focus))
@@ -970,6 +988,303 @@ def render_interviews(df: pd.DataFrame):
         show_dataframe(past[["scheduled_at", "title", "company", "round", "status"]],
                        use_container_width=True, hide_index=True)
 
+
+# ── System design tab (logic in design.py / design_coach.py) ─────────────────
+
+def _design_link(kind: str, slug: str, label: str = "") -> str:
+    return f"[{label or design.item_title(kind, slug)}]({design.item_url(kind, slug)})"
+
+KIND_LABEL = {"pattern": "Pattern", "question": "Question", "deep_dive": "Deep dive",
+              "cheat_sheet": "Cheat sheet", "company": "Company guide"}
+
+def render_plan_step(con, plan: dict, idx: int, status: dict, key: str, heading: str = ""):
+    """One roadmap step: items with checkboxes (questions tick themselves when
+    you log a session), the step's focus, and its "done when" check."""
+    step = plan["steps"][idx]
+    done = status["done"]
+    with st.container(border=True):
+        when = ""
+        if "date" in step:
+            d = date.fromisoformat(step["date"])
+            when = f"{d.strftime('%a %b')} {d.day} · "
+        mins = f"about {step['minutes']} min" if step.get("minutes") else ""
+        st.markdown(f"**{heading}{step['title']}**  \n<span style='color:#6B8796'>{when}{mins}</span>",
+                    unsafe_allow_html=True)
+        if step.get("focus"):
+            st.write(step["focus"])
+        for it in step["items"]:
+            k = design.item_key(it)
+            label = f"{KIND_LABEL[it['kind']]}: {_design_link(it['kind'], it['slug'])}"
+            if it["kind"] == "question":
+                tick = "✅" if k in done else "⬜"
+                st.markdown(f"{tick} {label}  \n<span style='color:#6B8796;font-size:.85rem'>"
+                            "Ticks itself when you log a session. Open the walkthrough after your timed attempt.</span>",
+                            unsafe_allow_html=True)
+            else:
+                c1, c2 = st.columns([0.06, 0.94])
+                new = c1.checkbox(" ", value=k in done, key=f"{key}_{plan['slug']}_{k}", label_visibility="collapsed")
+                c2.markdown(label)
+                if new != (k in done):
+                    design.set_item_done(con, plan["slug"], k, new)
+                    rerun()
+        if step.get("done_when"):
+            st.caption(f"Done when: {step['done_when']}")
+        if not step["items"] and step.get("minutes"):
+            flag = f"step:{idx}" in done
+            if st.checkbox("Mark this step done", value=flag, key=f"{key}_{plan['slug']}_step{idx}") != flag:
+                design.set_item_done(con, plan["slug"], f"step:{idx}", not flag)
+                rerun()
+
+def render_design_question_card(slug: str, why: str, key: str, dismiss_id: Optional[int] = None):
+    q = design.load_content()["questions"][slug]
+    diff = difficulty_badge_html(q.get("difficulty")) if q.get("difficulty") else ""
+    pats = " ".join(f"<code>{design.item_title('pattern', p)}</code>" for p in q["patterns"][:5])
+    with st.container(border=True):
+        st.markdown(f"**{q['title']}** &nbsp; {diff} &nbsp; "
+                    f"<span class='chip drill-time'>about {design.SESSION_MINUTES} min</span>",
+                    unsafe_allow_html=True)
+        st.write(q["summary"])
+        if why:
+            st.caption(f"Why this one: {why}")
+        if pats:
+            st.markdown(f"<span style='font-size:.85rem'>Patterns it tests: {pats}</span>", unsafe_allow_html=True)
+        st.markdown(f"[Walkthrough ↗]({design.item_url('question', slug)}) "
+                    "<span style='color:#6B8796;font-size:.85rem'>(open after your timed attempt)</span>",
+                    unsafe_allow_html=True)
+        if dismiss_id is not None:
+            c1, _ = st.columns([1, 6])
+            if c1.button("Not now", key=f"dnu_dismiss_{dismiss_id}", icon=":material/close:"):
+                with db() as con:
+                    prep.set_next_up_status(con, dismiss_id, "dismissed")
+                rerun()
+
+def render_design_next_up():
+    with db() as con:
+        items = prep.load_next_up(con, track="design")
+    st.subheader(":material/assignment: Next up from the coach")
+    if items.empty:
+        st.caption("Nothing yet. Coach suggestions from your design sessions land here.")
+        return
+    total = int(items["minutes"].fillna(0).sum())
+    st.caption(f"{len(items)} item{'s' if len(items) != 1 else ''} · about {total} min in all")
+    for _, item in items.iterrows():
+        url = _s(item["problem_url"])
+        slug = url.rsplit("/", 1)[-1][:-3] if url.endswith(".md") else ""
+        if slug in design.load_content()["questions"]:
+            why = f"Coach pick after {_s(item['from_problem'])}" if _s(item["from_problem"]) else "Coach pick"
+            if _s(item["description"]):
+                why += f" · {_s(item['description'])}"
+            render_design_question_card(slug, why, f"dnu{item['id']}", dismiss_id=int(item["id"]))
+        else:
+            render_drill_card(item, "d")
+
+def render_design_log_form(upcoming: pd.DataFrame):
+    content = design.load_content()
+    q_opts = {v["title"]: k for k, v in sorted(content["questions"].items(), key=lambda kv: kv[1]["title"])}
+    p_opts = {v["title"]: k for k, v in sorted(content["patterns"].items(), key=lambda kv: kv[1]["title"])}
+    iv_labels = {"(none)": None}
+    iv_labels.update({_interview_label(r): int(r["id"]) for _, r in upcoming.iterrows()})
+    score_opts = ["not reached", "1 missed", "2 partial", "3 solid", "4 strong"]
+
+    with st.form("log_design", clear_on_submit=True):
+        pick = pick_selectbox(st, "Question", list(q_opts), prompt="— Search the 59 Grokking questions —")
+        c1, c2, c3, c4 = st.columns(4)
+        other = c1.text_input("…or a prompt not in the catalog", placeholder="Market data pipeline for researchers")
+        kind = c2.selectbox("Format", design.SESSION_KINDS)
+        minutes = c3.number_input("Minutes", min_value=0, max_value=180, value=45, step=5)
+        iv = c4.selectbox("For interview", list(iv_labels), key="design_iv")
+        st.markdown("**Self-score each framework step**")
+        cols = st.columns(4)
+        scores = {}
+        for i, f in enumerate(design.framework()):
+            choice = cols[i % 4].selectbox(f"{f['step']}. {f['name']} ({f['minutes']} min)", score_opts,
+                                           index=0, key=f"ds_{f['step']}")
+            scores[f["step"]] = None if choice == "not reached" else int(choice[0])
+        c1, c2 = st.columns(2)
+        used = c1.multiselect("Patterns you used", list(p_opts))
+        missed_p = c2.multiselect("Patterns the walkthrough used that you didn't", list(p_opts))
+        missed = st.text_area("What you missed (after reading the walkthrough)", height=80)
+        c1, c2 = st.columns(2)
+        diagram = c1.text_input("Diagram link (Excalidraw etc.)")
+        tags = c2.multiselect("Gap tags (the coach can add more)", design.DESIGN_GAP_TAGS)
+        notes = st.text_input("Notes")
+        takeaway = st.text_input("Takeaway (one line for future you)")
+        submitted = st.form_submit_button("Save session")
+    if not submitted:
+        return
+    title = other.strip() or (pick or "")
+    if not title:
+        st.error("Pick a question or type the prompt.")
+        return
+    with db() as con:
+        design.log_session(con, title=title, question=q_opts.get(title, "") if not other.strip() else "",
+                           kind=kind, minutes=int(minutes), scores=scores,
+                           patterns_used=[p_opts[p] for p in used], patterns_missed=[p_opts[p] for p in missed_p],
+                           missed=missed, notes=notes, diagram_url=diagram, gap_tags=tags, takeaway=takeaway,
+                           interview_id=iv_labels[iv])
+    st.success(f"Saved {title}.")
+    rerun()
+
+def render_design_session(sess, ctx: dict):
+    avg = design.session_average(sess)
+    avg_txt = f"{avg:.1f}/4" if avg is not None else "no scores"
+    with st.expander(f"{sess['title']} · {str(sess['session_at'])[:10]} · {sess['kind']} · {avg_txt}"):
+        rows = []
+        for f in design.framework():
+            val = sess[f"s{f['step']}"]
+            label = design.SCORE_LABELS.get(int(val), "") if pd.notna(val) else "not reached"
+            rows.append(f"{f['step']}. {f['name']}: **{label}**")
+        st.markdown("  \n".join(rows))
+        for label, col in [("Patterns used", "patterns_used"), ("Patterns missed", "patterns_missed")]:
+            if _s(sess[col]):
+                st.markdown(f"**{label}:** " + ", ".join(design.item_title("pattern", p) for p in sess[col].split(",") if p))
+        for label, col in [("What you missed", "missed"), ("Notes", "notes")]:
+            if _s(sess[col]):
+                st.markdown(f"**{label}:** {sess[col]}")
+        if _s(sess["diagram_url"]):
+            st.markdown(f"[Diagram ↗]({sess['diagram_url']})")
+        if _s(sess["gap_tags"]):
+            st.markdown("**Gaps:** " + " · ".join(f"`{t}`" for t in prep.split_tags(sess["gap_tags"])))
+        if _s(sess["takeaway"]):
+            st.markdown(f"**Takeaway:** {sess['takeaway']}")
+        if _s(sess["coach_feedback"]):
+            st.markdown("**Coach:**")
+            st.write(sess["coach_feedback"])
+
+        data = {k: (None if isinstance(v, float) and pd.isna(v) else v) for k, v in sess.to_dict().items()}
+        args = (ctx["steps"], ctx["missed"], ctx["plan_next"], ctx["company"])
+
+        def save(r):
+            with db() as con:
+                design.save_design_coaching(con, int(sess["id"]), design_coach.format_feedback(r),
+                                            r["gap_tags"], r["takeaway"] or _s(sess["takeaway"]), r["next_drill"])
+            rerun()
+
+        c1, c2 = st.columns(2)
+        if c1.button("Coach this session", key=f"dcoach_{sess['id']}", icon=":material/school:"):
+            with st.spinner("Coach is reviewing your design…"):
+                try:
+                    r = design_coach.review(data, *args)
+                except coach.CoachError as e:
+                    st.error(f"Coach unavailable: {e}")
+                else:
+                    save(r)
+        if toggle(c2, "Export for Claude chat", key=f"dexp_{sess['id']}"):
+            st.caption("Copy this into Claude, then paste the JSON reply below.")
+            show_code(design_coach.build_prompt(data, *args))
+            reply = st.text_area("Paste Claude's reply", key=f"dreply_{sess['id']}", height=120)
+            if st.button("Save reply", key=f"dsave_{sess['id']}") and reply.strip():
+                try:
+                    r = design_coach.parse_reply(reply)
+                except ValueError as e:
+                    st.error(str(e))
+                else:
+                    save(r)
+
+def render_system_design():
+    content = design.load_content()
+    with db() as con:
+        design.init_design_tables(con)
+        plans = design.all_plans()
+        plan = design.active_plan(con)
+        upcoming = prep.upcoming_interviews(con)
+        sessions = design.load_sessions(con)
+        status = design.plan_status(con, plan)
+
+    # 1. Plan picker and progress
+    c1, c2 = st.columns([2, 1])
+    labels = {p["title"]: p["slug"] for p in plans}
+    chosen = c1.selectbox("Study plan", list(labels), index=list(labels.values()).index(plan["slug"]))
+    if labels[chosen] != plan["slug"]:
+        with db() as con:
+            design.set_setting(con, "active_plan", labels[chosen])
+        rerun()
+    c2.metric("Plan progress", f"{status['completed']} / {status['total']} steps")
+    st.caption(plan["summary"])
+
+    # 2. Tonight's step, plus anything earlier still open
+    company = ""
+    nxt = upcoming.iloc[0] if not upcoming.empty else None
+    if nxt is not None:
+        company = _s(nxt["company"]) or _s(nxt["title"])
+    with db() as con:
+        if status["current"] is not None:
+            is_today = "date" in plan["steps"][status["current"]] and \
+                date.fromisoformat(plan["steps"][status["current"]]["date"]) == date.today()
+            st.subheader(":material/nightlight: " + ("Tonight's step" if is_today else "Next step"))
+            render_plan_step(con, plan, status["current"], status, "cur")
+        else:
+            st.success("Plan complete.", icon=":material/flag:")
+        if status["behind"]:
+            with st.expander(f"{len(status['behind'])} earlier step{'s' if len(status['behind']) != 1 else ''} not done yet"):
+                for i in status["behind"]:
+                    render_plan_step(con, plan, i, status, "behind")
+
+    # 3. Coach picks and suggestions
+    render_design_next_up()
+    st.subheader(":material/flag: Suggested questions")
+    with db() as con:
+        queued = {u.rsplit("/", 1)[-1][:-3] for u in prep.load_next_up(con, track="design")["problem_url"].dropna()}
+        picks = design.suggest_questions(con, sessions, plan, company, exclude=queued)
+    if not picks:
+        st.caption("No suggestions yet.")
+    for slug, why in picks:
+        render_design_question_card(slug, why, "sug")
+    pages = design.company_pages(company)
+    if pages:
+        with st.expander(f"What firms like {company} ask in system design rounds"):
+            for page in pages:
+                c = content["companies"][page]
+                if c["signature"]:
+                    st.markdown(f"**{_design_link('company', page, c['title'])}**  \n"
+                                + "  \n".join(f"- {sig}" for sig in c["signature"][:4]))
+
+    # 4. Log a session
+    st.subheader(":material/edit_note: Log a session")
+    render_design_log_form(upcoming)
+
+    # 5. Rubric and history
+    if not sessions.empty:
+        recent = sessions[sessions["session_at"] >= (datetime.now() - timedelta(days=30)).isoformat()]
+        steps = design.step_averages(recent if not recent.empty else sessions)
+        c1, c2 = st.columns(2)
+        with c1:
+            st.subheader("Framework scores, last 30 days")
+            for f in design.framework():
+                avg = steps[f["name"]]
+                if pd.notna(avg):
+                    st.progress(min(avg / 4, 1.0), text=f"{f['step']}. {f['name']}: {avg:.1f}/4")
+                else:
+                    st.caption(f"{f['step']}. {f['name']}: not scored yet")
+        with c2:
+            st.subheader("Weakest steps")
+            weak = design.weakest_steps(recent if not recent.empty else sessions)
+            if weak:
+                for name, avg in weak:
+                    st.markdown(f"**{name}**: {avg}/4")
+            else:
+                st.caption("Nothing under 3.5. Nice.")
+            missed = design.missed_patterns(sessions.head(20))
+            if missed:
+                st.markdown("**Patterns missed most:** " + ", ".join(
+                    f"{design.item_title('pattern', p)} ({n})" for p, n in list(missed.items())[:4]))
+        plan_next = [s["title"] for i, s in enumerate(plan["steps"]) if not status["flags"][i]][:4]
+        ctx = {"steps": steps.dropna().round(2).to_dict(), "missed": design.missed_patterns(sessions.head(20)),
+               "plan_next": plan_next, "company": company}
+        st.subheader("Sessions")
+        for _, sess in sessions.head(30).iterrows():
+            render_design_session(sess, ctx)
+
+    # 6. The whole plan
+    with st.expander("Whole plan"):
+        with db() as con:
+            for i, s in enumerate(plan["steps"]):
+                mark = "✅" if status["flags"][i] else "⬜"
+                when = f"{s['date'][5:]} · " if "date" in s else ""
+                st.markdown(f"{mark} {when}{s['title']}")
+    st.caption(f"{content['source']['attribution']} [Source]({content['source']['repo']}). "
+               + (plan.get("adapted_from", "") if plan.get("custom") else ""))
+
 # ── App ───────────────────────────────────────────────────────────────────────
 
 def main():
@@ -993,9 +1308,10 @@ def main():
         st.warning(f"Coach unavailable: {coach_error}")
     st.caption(f"{len(df)} problems tracked · {len(done)} reviewed today")
 
-    (tab_tonight, tab_log, tab_interviews,
+    (tab_tonight, tab_log, tab_design, tab_interviews,
      tab_queue, tab_recommend, tab_overdue, tab_browse, tab_stats) = st.tabs([
-        ":material/nightlight: Tonight", ":material/edit_note: Practice Log", ":material/event: Interviews",
+        ":material/nightlight: Tonight", ":material/edit_note: Practice Log", ":material/architecture: System Design",
+        ":material/event: Interviews",
         ":material/downhill_skiing: Today's Runs", ":material/flag: Recommended", ":material/warning: Off-Piste",
         ":material/landscape: Browse by Pattern", ":material/bar_chart: Statistics",
     ])
@@ -1004,6 +1320,8 @@ def main():
         render_tonight(df, done)
     with tab_log:
         render_practice_log(df)
+    with tab_design:
+        render_system_design()
     with tab_interviews:
         render_interviews(df)
 
