@@ -272,6 +272,18 @@ def lookup_problem(con, name: str):
     return None
 
 
+def leetcode_url(title: str) -> str:
+    """LeetCode's URL slug is the title lowercased with punctuation dropped and
+    spaces as hyphens ("Number of Orders in the Backlog" ->
+    number-of-orders-in-the-backlog). Used for coach-suggested problems that
+    aren't in the NeetCode catalog."""
+    # drop a trailing note like "(LeetCode 1801)" or "(#1801)", but keep "Pow(x, n)"
+    t = re.sub(r"\s+\((?:leetcode|neetcode|lc|#)[^)]*\)\s*$", "", title.strip(), flags=re.I).lower()
+    t = re.sub(r"^\d+\.\s*", "", t)                              # drop "1801. "
+    t = re.sub(r"[^a-z0-9\s-]", "", t)
+    return "https://leetcode.com/problems/" + re.sub(r"[\s-]+", "-", t).strip("-") + "/"
+
+
 def normalize_drill(nd) -> Optional[dict]:
     """Accepts the coach's structured next_drill, or a plain string from older
     replies, and returns {kind, title, problem_name, description, minutes}."""
@@ -301,6 +313,8 @@ def add_next_up(con, next_drill, attempt_id: Optional[int] = None) -> Optional[i
         hit = lookup_problem(con, d["problem_name"] or d["title"])
         if hit:
             url, category, _, difficulty = hit
+        else:  # not on NeetCode: link to LeetCode by title so the card still has a link
+            url = leetcode_url(d["problem_name"] or d["title"])
     minutes = d["minutes"] or (DEFAULT_MINUTES.get(difficulty or "", 25) if d["kind"] == "problem"
                                else DEFAULT_DRILL_MINUTES)
     dup = con.execute(

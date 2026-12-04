@@ -132,7 +132,15 @@ class TestNextUp(unittest.TestCase):
         prep.add_next_up(self.con, "Trace a 4-element example by hand before coding")
         items = prep.load_next_up(self.con)
         self.assertEqual(list(items["kind"]), ["problem", "drill"])
-        self.assertTrue(items["problem_url"].isna().all())
+        self.assertEqual(items.iloc[0]["problem_url"], "https://leetcode.com/problems/some-leetcode-only-problem/")
+        self.assertTrue(pd.isna(items.iloc[1]["problem_url"]))
+
+    def test_leetcode_url_slugs(self):
+        self.assertEqual(prep.leetcode_url("Number of Orders in the Backlog (LeetCode 1801)"),
+                         "https://leetcode.com/problems/number-of-orders-in-the-backlog/")
+        self.assertEqual(prep.leetcode_url("1823. Find the Winner of the Circular Game"),
+                         "https://leetcode.com/problems/find-the-winner-of-the-circular-game/")
+        self.assertEqual(prep.leetcode_url("Pow(x, n)"), "https://leetcode.com/problems/powx-n/")
         self.assertEqual(items.iloc[1]["minutes"], prep.DEFAULT_DRILL_MINUTES)
 
     def test_auto_complete_on_review_or_attempt_and_manual_status(self):
