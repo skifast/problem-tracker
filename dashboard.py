@@ -15,6 +15,7 @@ import design
 import design_coach
 import practice_coach
 import prep
+import schedule
 import skitheme
 from blind75 import BLIND_75, BLIND_75_EXTRAS
 
@@ -1285,6 +1286,117 @@ def render_system_design():
     st.caption(f"{content['source']['attribution']} [Source]({content['source']['repo']}). "
                + (plan.get("adapted_from", "") if plan.get("custom") else ""))
 
+
+# ── This Week tab (logic in schedule.py) ──────────────────────────────────────
+
+def _hrs(minutes: int) -> str:
+    if not minutes:
+        return "rest"
+    h, m = divmod(int(minutes), 60)
+    return f"{h} hr {m} min" if h and m else (f"{h} hr" if h else f"{m} min")
+
+def _week_block(kind: str, title: str, meta: str, done: bool, css: str = "") -> str:
+    check = '<span class="wk-check">✓</span>' if done else ""
+    import html as _h
+    return (f'<div class="wk-block {css}{" done" if done else ""}">{check}<div class="wk-kind">{kind}</div>'
+            f'<div class="wk-title">{_h.escape(title)}</div><div class="wk-meta">{_h.escape(meta)}</div></div>')
+
+def week_calendar_html(rows: list) -> str:
+    """The 7-day grid as one HTML string (no blank lines, so markdown leaves it alone)."""
+    cards = []
+    for r in rows:
+        d = r["date"]
+        cls = "wk-day" + (" today" if r["is_today"] else "") + (" past" if r["is_past"] else "")
+        parts = [f'<div class="{cls}">', f'<div class="wk-dow">{d.strftime("%a")}</div>',
+                 f'<div class="wk-num">{d.day}</div>']
+        if r["is_today"]:
+            parts.append('<span class="wk-today">TODAY</span>')
+        for title, at in r["interviews"]:
+            parts.append(_week_block("⭐ Interview", title, at, False, "event"))
+        c = r["coding"]
+        if c and not c.get("event"):
+            n = c.get("problems", 0)
+            logged = r["counts"]["attempts"] + r["counts"]["reviews"]
+            meta = (f"{n} problem{'s' if n != 1 else ''}" if n else "reviews") + f" · {_hrs(c['minutes'])}"
+            if (r["is_today"] or r["is_past"]) and logged:
+                meta += f" · {logged} logged"
+            parts.append(_week_block("⛷ Coding" + (" · mock" if c.get("mock") else ""), c["focus"], meta,
+                                     r["coding_done"]))
+        dstep = r["design"]
+        if dstep and dstep.get("minutes"):
+            parts.append(_week_block("🏔 System design", dstep["title"], _hrs(dstep["minutes"]),
+                                     r["design_done"], "design"))
+        k = r["counts"]
+        if not c and (k["attempts"] or k["reviews"]):  # practice on a day with no plan
+            n = k["attempts"] + k["reviews"]
+            parts.append(_week_block("⛷ Coding", f"{n} problem{'s' if n != 1 else ''} logged", "off-plan", True))
+        if not dstep and k["design_sessions"]:
+            parts.append(_week_block("🏔 System design", f"{k['design_sessions']} session(s) logged", "off-plan",
+                                     True, "design"))
+        if not (c or dstep or r["interviews"] or k["attempts"] or k["reviews"] or k["design_sessions"]):
+            parts.append('<div class="wk-rest">Nothing planned. Rest day ❄</div>')
+        if r["minutes"]:
+            parts.append(f'<div class="wk-foot">≈ {_hrs(r["minutes"])}</div>')
+        parts.append("</div>")
+        cards.append("".join(parts))
+    return '<div class="wk-scroll"><div class="wk-grid">' + "".join(cards) + "</div></div>"
+
+def render_week(df: pd.DataFrame):
+    if "week_offset" not in st.session_state:
+        st.session_state["week_offset"] = 0
+    c1, c2, c3, _ = st.columns([1, 1, 1, 5])
+    if c1.button("Previous", icon=":material/chevron_left:", key="wk_prev"):
+        st.session_state["week_offset"] -= 1
+    if c2.button("This week", key="wk_now"):
+        st.session_state["week_offset"] = 0
+    if c3.button("Next", icon=":material/chevron_right:", key="wk_next"):
+        st.session_state["week_offset"] += 1
+    days = schedule.week_of(date.today(), st.session_state["week_offset"])
+    with db() as con:
+        rows = schedule.week_schedule(con, days)
+    total = sum(r["minutes"] for r in rows)
+    done = sum(r["coding_done"] for r in rows) + sum(r["design_done"] for r in rows)
+    planned = sum(1 for r in rows if r["coding"] and not r["coding"].get("event")) + \
+              sum(1 for r in rows if r["design"] and r["design"].get("minutes"))
+    label = "This week" if st.session_state["week_offset"] == 0 else "Week of"
+    span = f"{days[0].strftime('%b')} {days[0].day} – {days[-1].strftime('%b')} {days[-1].day}"
+    st.markdown(
+        f'<div class="wk-head"><div><div class="wk-sub">{label.upper()} · ⛷ 🏔 ❄</div><h3>{span}</h3></div>'
+        f'<div class="wk-total">{done}/{planned} blocks done · ≈ {_hrs(total)} planned</div></div>',
+        unsafe_allow_html=True)
+    st.markdown(week_calendar_html(rows), unsafe_allow_html=True)
+
+    # Day details: pick a day to see its problems and design step.
+    st.subheader(":material/event_note: Day details")
+    names = [f"{d.strftime('%a')} {d.day}" for d in days]
+    default = next((i for i, r in enumerate(rows) if r["is_today"]), 0)
+    try:
+        pick = st.segmented_control("Day", names, default=names[default], key="wk_day",
+                                    label_visibility="collapsed") or names[default]
+    except (AttributeError, TypeError):  # segmented_control is newer Streamlit
+        pick = st.radio("Day", names, index=default, horizontal=True, key="wk_day_r")
+    r = rows[names.index(pick)]
+    for title, at in r["interviews"]:
+        st.info(f"**{title}** at {at}", icon=":material/star:")
+    c = r["coding"]
+    if c and not c.get("event"):
+        st.markdown(f"**⛷ Coding: {c['focus']}** · {_hrs(c['minutes'])}")
+        if c.get("note"):
+            st.caption(c["note"])
+        if c.get("categories") and c.get("problems"):
+            picks = prep.new_focus_problems(load_catalog(), df, c["categories"], limit=c["problems"])
+            for _, row in picks.iterrows():
+                render_card(row, f"wk{r['date'].isoformat()}", reason=f"{c['focus']} day")
+    elif c and c.get("note"):
+        st.caption(c["note"])
+    if r["design"] and r["design"].get("minutes"):
+        with db() as con:
+            plan = design.active_plan(con)
+            status = design.plan_status(con, plan)
+            render_plan_step(con, plan, r["design_idx"], status, f"wk{r['date'].isoformat()}", heading="🏔 ")
+    if not (c or r["design"] or r["interviews"]):
+        st.caption("Nothing planned for this day.")
+
 # ── App ───────────────────────────────────────────────────────────────────────
 
 def main():
@@ -1308,9 +1420,10 @@ def main():
         st.warning(f"Coach unavailable: {coach_error}")
     st.caption(f"{len(df)} problems tracked · {len(done)} reviewed today")
 
-    (tab_tonight, tab_log, tab_design, tab_interviews,
+    (tab_tonight, tab_week, tab_log, tab_design, tab_interviews,
      tab_queue, tab_recommend, tab_overdue, tab_browse, tab_stats) = st.tabs([
-        ":material/nightlight: Tonight", ":material/edit_note: Practice Log", ":material/architecture: System Design",
+        ":material/nightlight: Tonight", ":material/calendar_month: This Week",
+        ":material/edit_note: Practice Log", ":material/architecture: System Design",
         ":material/event: Interviews",
         ":material/downhill_skiing: Today's Runs", ":material/flag: Recommended", ":material/warning: Off-Piste",
         ":material/landscape: Browse by Pattern", ":material/bar_chart: Statistics",
@@ -1318,6 +1431,8 @@ def main():
 
     with tab_tonight:
         render_tonight(df, done)
+    with tab_week:
+        render_week(df)
     with tab_log:
         render_practice_log(df)
     with tab_design:

@@ -124,6 +124,15 @@ Logging from a Claude chat: `log_attempt.py` takes attempts as JSON (see its doc
 
 `Launch Dashboard.command` and `Run Tracker Scan.command` create `venv/` on first run (Python 3.11+, or one made by mambaforge if none is installed). They read only the `ANTHROPIC_API_KEY`, `COACH_MODEL` and `PREP_CALENDAR_ICS_URL` lines from `~/.zshrc`. The scan launcher opens Chrome with `~/chrome-debug-profile` on port 9222. Put shortcuts on the Desktop with Finder's **Make Alias**. `icons/Set Icons.command` applies the ski-club icons.
 
+## This Week
+
+A Monday-to-Sunday calendar in the ski theme. Each day shows:
+- the coding block from `coding_plans/voleon-screen.json` (topic, number of problems, minutes)
+- the system design step from your active plan
+- any interviews, and roughly how long the day will take
+
+A block gets a pink check once you've logged the work: attempts or reviews for coding, the plan step for design. Pick a day under the calendar to see that day's suggested problems and its design step. Use Previous and Next to move between weeks.
+
 ## System design
 
 The **System Design** tab works like the coding side.
