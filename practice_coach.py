@@ -33,7 +33,18 @@ SCHEMA = {
         "gap_tags":   {"type": "array", "items": {"type": "string", "enum": GAP_TAGS}},
         "takeaway":   {"type": "string"},
         "feedback":   {"type": "string"},
-        "next_drill": {"type": "string"},
+        "next_drill": {
+            "type": "object",
+            "properties": {
+                "kind":         {"type": "string", "enum": ["problem", "drill"]},
+                "title":        {"type": "string"},
+                "problem_name": {"type": "string"},
+                "description":  {"type": "string"},
+                "minutes":      {"type": "integer"},
+            },
+            "required": ["kind", "title", "problem_name", "description", "minutes"],
+            "additionalProperties": False,
+        },
     },
     "required": ["gap_tags", "takeaway", "feedback", "next_drill"],
     "additionalProperties": False,
@@ -79,7 +90,13 @@ def build_prompt(attempt: dict, recent_gaps: Optional[dict] = None,
         '  "takeaway": one sentence to remember next time this pattern comes up',
         '  "feedback": 3-6 short sentences: what went well, the specific thing that cost time or '
         "correctness, and how the solution's edge cases and complexity hold up (point at the code if given)",
-        '  "next_drill": one concrete exercise for tomorrow night, ideally a named LeetCode/NeetCode problem',
+        '  "next_drill": one concrete exercise for tomorrow night, as an object:',
+        '     "kind": "problem" for a LeetCode/NeetCode problem, or "drill" for a focused exercise that isn\'t one',
+        '     "title": short name (for a problem, its exact NeetCode title)',
+        '     "problem_name": the exact NeetCode/LeetCode title for a problem, "" for a drill',
+        '     "description": for a drill, the full task so it can be done with no other context '
+        "(what to build or practise, the input/output, and what counts as done); for a problem, why this one",
+        '     "minutes": realistic time estimate',
     ]
     return "\n".join(lines)
 
@@ -91,19 +108,22 @@ def parse_reply(text: str) -> dict:
     if not m:
         raise ValueError("No JSON object found in the coach reply")
     data = json.loads(m.group(0))
+    from prep import normalize_drill  # accepts the object form or an older plain string
     return {
         "gap_tags": [t for t in data.get("gap_tags", []) if t in GAP_TAGS],  # drop invented tags
         "takeaway": str(data.get("takeaway", "")).strip(),
         "feedback": str(data.get("feedback", "")).strip(),
-        "next_drill": str(data.get("next_drill", "")).strip(),
+        "next_drill": normalize_drill(data.get("next_drill")),
     }
 
 
 def format_feedback(parsed: dict) -> str:
     """What gets stored in attempts.coach_feedback."""
     out = parsed["feedback"]
-    if parsed.get("next_drill"):
-        out += f"\n\nNext drill: {parsed['next_drill']}"
+    nd = parsed.get("next_drill")
+    if nd:
+        est = f" (about {nd['minutes']} min)" if nd.get("minutes") else ""
+        out += f"\n\nNext up: {nd['title']}{est}. Added to your Next up list."
     return out
 
 

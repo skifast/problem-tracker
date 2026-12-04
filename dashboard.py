@@ -651,6 +651,69 @@ def _interview_label(row) -> str:
     when = "today" if d == 0 else ("tomorrow" if d == 1 else f"in {d} days")
     return f"{row['title']} — {str(row['scheduled_at'])[:16].replace('T', ' ')} ({when})"
 
+def _s(v) -> str:
+    """Text value of a DataFrame cell; NULL comes back from pandas as NaN/None."""
+    return v if isinstance(v, str) else ""
+
+def _ago(created: str) -> str:
+    d = (date.today() - datetime.fromisoformat(str(created)[:19]).date()).days
+    return "today" if d == 0 else ("yesterday" if d == 1 else f"{d} days ago")
+
+def render_drill_card(item, key_suffix: str):
+    """A coach suggestion with no NeetCode/LeetCode link: the task written out
+    in full, with a time estimate, so it can be done cold."""
+    kind_chip = ('<span class="chip" style="background:var(--pink)">Drill</span>' if item["kind"] == "drill"
+                 else '<span class="chip" style="background:var(--teal)">Problem</span>')
+    mins = f'<span class="chip drill-time">about {int(item["minutes"])} min</span>' if pd.notna(item["minutes"]) else ""
+    cat = f'<code>{_s(item["category"])}</code>' if _s(item["category"]) else ""
+    src = (f'Coach pick after <b>{_s(item["from_problem"])}</b> · {_ago(item["created_at"])}'
+           if _s(item["from_problem"]) else f"Coach pick · {_ago(item['created_at'])}")
+    desc = _s(item["description"]).strip().replace("\n", "<br>")
+    with st.container(border=True):
+        st.markdown(
+            f'<div class="drill-card"><div class="drill-head"><span class="drill-title">{item["title"]}</span>'
+            f' {kind_chip} {mins} {cat}</div>'
+            + (f'<div class="drill-desc">{desc}</div>' if desc else "")
+            + f'<div class="drill-src">{src}</div></div>',
+            unsafe_allow_html=True,
+        )
+        c1, c2, _ = st.columns([1, 1, 6])
+        if c1.button("Done", key=f"nu_done_{key_suffix}_{item['id']}", icon=":material/check_circle:"):
+            with db() as con:
+                prep.set_next_up_status(con, int(item["id"]), "done")
+            rerun()
+        if c2.button("Not now", key=f"nu_dismiss_{key_suffix}_{item['id']}", icon=":material/close:"):
+            with db() as con:
+                prep.set_next_up_status(con, int(item["id"]), "dismissed")
+            rerun()
+
+def render_next_up(key_suffix: str, show_empty: bool = False):
+    """Coach suggestions: linked problems as normal review cards (Solved/Hint/
+    Failed/Skip completes them), everything else as drill cards."""
+    with db() as con:
+        items = prep.load_next_up(con)
+    if items.empty:
+        if show_empty:
+            st.caption("Nothing yet. Coach suggestions from the Practice Log land here.")
+        return
+    st.subheader(":material/assignment: Next up from the coach")
+    total = int(items["minutes"].fillna(0).sum())
+    st.caption(f"{len(items)} item{'s' if len(items) != 1 else ''} · about {total} min in all")
+    for _, item in items.iterrows():
+        url = _s(item["problem_url"])
+        if url:
+            row = {"url": url, "name": item["title"], "category": _s(item["category"]),
+                   "difficulty": item["difficulty"],
+                   "source": "leetcode" if "leetcode.com" in url else "neetcode"}
+            why = f"Coach pick after {_s(item['from_problem'])}" if _s(item["from_problem"]) else "Coach pick"
+            if pd.notna(item["minutes"]):
+                why += f" · about {int(item['minutes'])} min"
+            if _s(item["description"]):
+                why += f" · {_s(item['description'])}"
+            render_card(row, f"nu{key_suffix}", reason=why)
+        else:
+            render_drill_card(item, key_suffix)
+
 def render_tonight(df: pd.DataFrame, done: set):
     with db() as con:
         upcoming = prep.upcoming_interviews(con)
@@ -683,7 +746,10 @@ def render_tonight(df: pd.DataFrame, done: set):
         for _, a in takeaways.iterrows():
             st.markdown(f"- **{a['problem_name']}**: {a['takeaway']}")
 
-    # 4. Fresh problems in the interview's topics
+    # 4. What the coach queued up
+    render_next_up("t")
+
+    # 5. Fresh problems in the interview's topics
     if focus:
         st.subheader(":material/flag: New problems for the interview topics")
         fresh = prep.new_focus_problems(load_catalog(), df, focus)
@@ -692,7 +758,7 @@ def render_tonight(df: pd.DataFrame, done: set):
         for _, row in fresh.iterrows():
             render_card(row, "tn", reason=f"Untried {row['category']} problem")
 
-    # 5. Spaced-repetition reviews, boosted toward the focus topics
+    # 6. Spaced-repetition reviews, boosted toward the focus topics
     st.subheader(":material/downhill_skiing: Reviews")
     capacity = st.select_slider("How many reviews tonight", options=CAPACITY_OPTIONS, value=3, key="tonight_cap")
     queue = build_queue(df, capacity, done, score_fn=prep.make_plan_scorer(score_row, focus))
@@ -785,7 +851,8 @@ def render_attempt(a, recent_gaps: dict, next_iv: dict):
                 else:
                     with db() as con:
                         prep.save_coaching(con, int(a["id"]), practice_coach.format_feedback(r),
-                                           r["gap_tags"], r["takeaway"] or a["takeaway"])
+                                           r["gap_tags"], r["takeaway"] or a["takeaway"],
+                                               next_drill=r["next_drill"])
                     rerun()
         show_export = toggle(c2, "Export for Claude chat", key=f"exp_{a['id']}")
         if show_export:
@@ -800,7 +867,8 @@ def render_attempt(a, recent_gaps: dict, next_iv: dict):
                 else:
                     with db() as con:
                         prep.save_coaching(con, int(a["id"]), practice_coach.format_feedback(r),
-                                           r["gap_tags"], r["takeaway"] or a["takeaway"])
+                                           r["gap_tags"], r["takeaway"] or a["takeaway"],
+                                               next_drill=r["next_drill"])
                     rerun()
 
 def render_practice_log(df: pd.DataFrame):
@@ -958,6 +1026,7 @@ def main():
 
     # ── Recommended ──────────────────────────────────────────────────────────
     with tab_recommend:
+        render_next_up("r")
         st.subheader("New problems to try")
         catalog_df = load_catalog()
         if catalog_df.empty:

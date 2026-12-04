@@ -11,6 +11,8 @@ Input: one object or a list of objects:
   gap_tags (list), takeaway, attempted_at (local ISO), source
   interview      optional text matched against upcoming interview titles/companies
   coach          optional {"feedback", "gap_tags", "takeaway", "next_drill"}
+                 next_drill: {"kind": "problem"|"drill", "title", "problem_name",
+                              "description", "minutes"} -- added to the Next up list
 
 If problem_url is missing, the name is looked up (case-insensitive) in your
 tracked problems and the NeetCode catalog to fill in url/category/source, so
@@ -27,21 +29,6 @@ from pathlib import Path
 import prep
 
 DB_PATH = Path(__file__).parent / "problems.db"
-
-
-def lookup_problem(con, name: str):
-    """(url, category, source) for an exact name match, tracked problems first."""
-    for table in ("problems", "catalog"):
-        try:
-            row = con.execute(
-                f"SELECT url, category, source FROM {table} WHERE lower(name)=lower(?) LIMIT 1",
-                (name.strip(),),
-            ).fetchone()
-        except sqlite3.OperationalError:  # catalog may not exist on an old DB
-            row = None
-        if row:
-            return row
-    return None
 
 
 def match_interview(con, text: str):
@@ -62,7 +49,7 @@ def resolve(con, item: dict) -> dict:
     if not a.get("problem_name") or a.get("outcome") not in prep.OUTCOMES:
         raise ValueError(f"each attempt needs problem_name and outcome in {prep.OUTCOMES}: {item!r}")
     if not a.get("problem_url"):
-        hit = lookup_problem(con, a["problem_name"])
+        hit = prep.lookup_problem(con, a["problem_name"])
         if hit:
             a["problem_url"], cat, a["source"] = hit[0], hit[1], hit[2] or "neetcode"
             a.setdefault("category", cat)
@@ -89,11 +76,13 @@ def write(con, a: dict) -> int:
     )
     c = a.get("coach")
     if c:
+        nd = prep.normalize_drill(c.get("next_drill"))
         feedback = c.get("feedback", "")
-        if c.get("next_drill"):
-            feedback += f"\n\nNext drill: {c['next_drill']}"
+        if nd:
+            est = f" (about {nd['minutes']} min)" if nd.get("minutes") else ""
+            feedback += f"\n\nNext up: {nd['title']}{est}. Added to your Next up list."
         prep.save_coaching(con, attempt_id, feedback, c.get("gap_tags", []),
-                           c.get("takeaway") or a.get("takeaway", ""))
+                           c.get("takeaway") or a.get("takeaway", ""), next_drill=nd)
     return attempt_id
 
 

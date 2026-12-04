@@ -95,6 +95,62 @@ class TestAttempts(unittest.TestCase):
         self.assertEqual((summary["problems"], summary["minutes"], summary["clean solves"]), (2, 50, 1))
 
 
+class TestNextUp(unittest.TestCase):
+    def setUp(self):
+        self.con = fresh_db()
+        self.con.execute("CREATE TABLE catalog (url TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, "
+                         "difficulty TEXT, source TEXT NOT NULL DEFAULT 'neetcode', last_seen TEXT NOT NULL, "
+                         "completed INTEGER NOT NULL DEFAULT 0)")
+        self.con.execute("INSERT INTO catalog VALUES ('https://neetcode.io/problems/task-scheduling','Task Scheduler',"
+                         "'Heap / Priority Queue','Medium','neetcode','2026-12-01',0)")
+        self.aid = prep.log_attempt(self.con, "Order matching", "Solved")
+
+    def test_problem_is_linked_with_difficulty_estimate(self):
+        prep.save_coaching(self.con, self.aid, "fb", [], "tk", next_drill={
+            "kind": "problem", "title": "Task Scheduler (NeetCode)", "problem_name": "Task Scheduler (NeetCode)",
+            "description": "heap with cooldown", "minutes": 0})
+        items = prep.load_next_up(self.con)
+        self.assertEqual(len(items), 1)
+        it = items.iloc[0]
+        self.assertEqual(it["problem_url"], "https://neetcode.io/problems/task-scheduling")
+        self.assertEqual(it["category"], "Heap / Priority Queue")
+        self.assertEqual(it["minutes"], 25)                 # Medium default when coach gave none
+        self.assertEqual(it["from_problem"], "Order matching")
+
+    def test_drill_card_has_no_link_and_duplicates_are_skipped(self):
+        drill = {"kind": "drill", "title": "Matching-loop conditions", "problem_name": "",
+                 "description": "Write only the while-conditions for 5 order sequences.", "minutes": 15}
+        self.assertIsNotNone(prep.add_next_up(self.con, drill, self.aid))
+        self.assertIsNone(prep.add_next_up(self.con, drill, self.aid))
+        it = prep.load_next_up(self.con).iloc[0]
+        self.assertIsNone(it["problem_url"])
+        self.assertEqual((it["kind"], it["minutes"]), ("drill", 15))
+
+    def test_unmatched_problem_and_string_drill(self):
+        prep.add_next_up(self.con, {"kind": "problem", "title": "Some LeetCode-only problem",
+                                    "problem_name": "Some LeetCode-only problem", "description": "", "minutes": 20})
+        prep.add_next_up(self.con, "Trace a 4-element example by hand before coding")
+        items = prep.load_next_up(self.con)
+        self.assertEqual(list(items["kind"]), ["problem", "drill"])
+        self.assertTrue(items["problem_url"].isna().all())
+        self.assertEqual(items.iloc[1]["minutes"], prep.DEFAULT_DRILL_MINUTES)
+
+    def test_auto_complete_on_review_or_attempt_and_manual_status(self):
+        prep.add_next_up(self.con, {"kind": "problem", "title": "Task Scheduler", "problem_name": "Task Scheduler",
+                                    "description": "", "minutes": 25})
+        prep.add_next_up(self.con, {"kind": "drill", "title": "Loop drill", "problem_name": "",
+                                    "description": "x", "minutes": 10})
+        prep.add_next_up(self.con, {"kind": "drill", "title": "Edge-case list", "problem_name": "",
+                                    "description": "y", "minutes": 10})
+        # working Task Scheduler (linked) and logging "Loop drill" complete them
+        prep.log_attempt(self.con, "Task Scheduler", "Hint", problem_url="https://neetcode.io/problems/task-scheduling")
+        prep.log_attempt(self.con, "loop drill", "Solved")
+        self.assertEqual(list(prep.load_next_up(self.con)["title"]), ["Edge-case list"])
+        iid = int(prep.load_next_up(self.con).iloc[0]["id"])
+        prep.set_next_up_status(self.con, iid, "dismissed")
+        self.assertTrue(prep.load_next_up(self.con).empty)
+
+
 class TestInterviewsAndPlan(unittest.TestCase):
     def setUp(self):
         self.con = fresh_db()
@@ -190,21 +246,26 @@ class TestPracticeCoach(unittest.TestCase):
             "feedback": "Good.", "next_drill": "LC 1823 again"}) + "\n```"
         r = pc.parse_reply(reply)
         self.assertEqual(r["gap_tags"], ["index/loop bugs"])
-        self.assertEqual(pc.format_feedback(r), "Good.\n\nNext drill: LC 1823 again")
+        # an older plain-string next_drill still works and becomes a drill
+        self.assertEqual(r["next_drill"]["kind"], "drill")
+        self.assertEqual(pc.format_feedback(r), "Good.\n\nNext up: LC 1823 again. Added to your Next up list.")
 
     def test_parse_reply_without_json_raises(self):
         with self.assertRaises(ValueError):
             pc.parse_reply("no json here")
 
     def test_review_uses_coach_ask_with_schema(self):
-        fake = FakeClient(json.dumps({"gap_tags": ["edge cases"], "takeaway": "t",
-                                      "feedback": "f", "next_drill": "d"}))
+        fake = FakeClient(json.dumps({"gap_tags": ["edge cases"], "takeaway": "t", "feedback": "f",
+                                      "next_drill": {"kind": "problem", "title": "Task Scheduler",
+                                                     "problem_name": "Task Scheduler", "description": "heap + cooldown",
+                                                     "minutes": 30}}))
         r = pc.review(self.ATTEMPT, client=fake)
         self.assertEqual(r["gap_tags"], ["edge cases"])
         call = fake.calls[0]
         self.assertEqual(call["model"], coach.MODEL)
         self.assertEqual(call["system"], pc.SYSTEM_PROMPT)
         self.assertEqual(call["output_config"]["format"]["schema"], pc.SCHEMA)
+        self.assertEqual(r["next_drill"]["minutes"], 30)
 
 
 ICS = """BEGIN:VCALENDAR\r
@@ -305,7 +366,7 @@ class TestLogAttemptCLI(unittest.TestCase):
         self.assertEqual(rows[0][1], "Heap / Priority Queue")
         self.assertEqual(prep.split_tags(rows[0][2]), ["edge cases", "complexity analysis"])
         self.assertEqual(rows[0][3], "Size-k min-heap")
-        self.assertIn("Next drill: Task Scheduler", rows[0][4])
+        self.assertIn("Next up: Task Scheduler", rows[0][4])
         self.assertIsNotNone(rows[0][5])
         self.assertEqual(rows[1][0], "Order matching")
         # catalog problem became tracked + reviewed; custom one did not

@@ -116,6 +116,8 @@ Three tabs sit in front of the review tabs:
 - **Practice Log** records each problem you work on: approach, minutes, hints, bugs, code, gap tags and a takeaway. If the problem has a link, saving it also counts as a review. **Coach this attempt** runs `practice_coach.py`, which uses `coach.py`'s model, credentials and errors. Without credentials, turn on **Export for Claude chat**, paste the prompt into Claude, and paste the JSON reply back.
 - **Interviews** lets you add interviews, or import them from Google Calendar's secret iCal address (or `PREP_CALENDAR_ICS_URL`). An interview's likely topics steer the Tonight tab.
 
+**Next up from the coach** (on Tonight and at the top of Recommended) collects each coach review's suggestion. A NeetCode/LeetCode problem becomes a normal card with its link, and reviewing it ticks it off. A drill becomes a card with the task written out and a time estimate, which you mark Done or Not now. Logging an attempt with the same name also ticks a drill off.
+
 Logging from a Claude chat: `log_attempt.py` takes attempts as JSON (see its docstring) and is what the `log-practice` skill calls after a practice session.
 
 ### Double-click launchers

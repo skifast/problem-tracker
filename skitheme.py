@@ -278,5 +278,12 @@ h2, h3 { color: var(--navy); font-weight: 600; letter-spacing: -0.01em; }
 hr { border-color: var(--line); }
 .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .72rem; font-weight: 600;
     letter-spacing: .04em; text-transform: uppercase; color: #fff; vertical-align: middle; }
+/* coach drill cards (Next up) */
+.drill-card { border-left: 4px solid var(--pink); padding: 2px 0 2px 14px; margin-bottom: 4px; }
+.drill-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.drill-title { font-weight: 600; color: var(--navy); font-size: 1.05rem; margin-right: 2px; }
+.chip.drill-time { background: var(--ice); color: var(--navy); text-transform: none; letter-spacing: 0; }
+.drill-desc { color: var(--navy); line-height: 1.5; margin-bottom: 8px; }
+.drill-src { color: #6B8796; font-size: .82rem; }
 </style>
 """

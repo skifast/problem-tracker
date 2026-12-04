@@ -7,6 +7,7 @@ Tables added (all CREATE IF NOT EXISTS, safe on an existing problems.db):
   interviews  -- upcoming/past interviews, entered by hand or imported from a calendar feed
 """
 
+import re
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Iterable, Optional
@@ -42,7 +43,10 @@ OUTCOMES = ["Solved", "Hint", "Failed"]  # same vocabulary as review_history
 INTERVIEW_STATUSES = ["scheduled", "done", "cancelled"]
 FOCUS_WINDOW_DAYS = 21   # interviews further out than this don't steer tonight's plan
 FOCUS_BOOST = 25.0       # added to score_row() for problems in the next interview's topics
-GAP_WINDOW_DAYS = 14     # gap tags older than this stop counting toward "current" gaps
+GAP_WINDOW_DAYS = 14
+# Time estimates when the coach doesn't give one: problems by difficulty, drills flat.
+DEFAULT_MINUTES = {"Easy": 15, "Medium": 25, "Hard": 40}
+DEFAULT_DRILL_MINUTES = 20     # gap tags older than this stop counting toward "current" gaps
 
 # Common NeetCode categories, offered when tagging an interview's likely topics
 # (merged with whatever categories are actually in problems.db).
@@ -89,6 +93,20 @@ def init_prep_tables(con: sqlite3.Connection) -> None:
             notes         TEXT NOT NULL DEFAULT '',
             source        TEXT NOT NULL DEFAULT 'manual',  -- manual / ics
             external_id   TEXT UNIQUE                 -- calendar UID for imported events, so re-imports update in place
+        );
+        CREATE TABLE IF NOT EXISTS next_up (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at   TEXT NOT NULL,             -- local ISO timestamp
+            attempt_id   INTEGER REFERENCES attempts(id) ON DELETE SET NULL,  -- coaching it came from
+            kind         TEXT NOT NULL,             -- problem / drill
+            title        TEXT NOT NULL,
+            problem_url  TEXT,                      -- set when a suggested problem matches NeetCode/LeetCode
+            category     TEXT NOT NULL DEFAULT '',
+            difficulty   TEXT,
+            description  TEXT NOT NULL DEFAULT '',
+            minutes      INTEGER,                   -- time estimate
+            status       TEXT NOT NULL DEFAULT 'open',  -- open / done / dismissed
+            done_at      TEXT
         );
         CREATE INDEX IF NOT EXISTS idx_attempts_at ON attempts(attempted_at);
         CREATE INDEX IF NOT EXISTS idx_interviews_at ON interviews(scheduled_at);
@@ -178,9 +196,11 @@ def log_attempt(
     return attempt_id
 
 
-def save_coaching(con, attempt_id: int, feedback: str, gap_tags: Iterable[str], takeaway: str) -> None:
+def save_coaching(con, attempt_id: int, feedback: str, gap_tags: Iterable[str], takeaway: str,
+                  next_drill=None) -> None:
     """Store the coach's review. Coach tags are merged with any tags you set
-    yourself rather than replacing them."""
+    yourself rather than replacing them. A next_drill suggestion is added to
+    the Next up list (see add_next_up)."""
     row = con.execute("SELECT gap_tags FROM attempts WHERE id=?", (attempt_id,)).fetchone()
     if row is None:
         raise KeyError(attempt_id)
@@ -190,6 +210,8 @@ def save_coaching(con, attempt_id: int, feedback: str, gap_tags: Iterable[str], 
         (feedback, merged, takeaway, _now_local(), attempt_id),
     )
     con.commit()
+    if next_drill:
+        add_next_up(con, next_drill, attempt_id=attempt_id)
 
 
 def load_attempts(con, days: Optional[int] = None) -> pd.DataFrame:
@@ -224,6 +246,114 @@ def session_summary(attempts: pd.DataFrame) -> pd.DataFrame:
         **{"clean solves": ("clean", "sum")},
     )
     return out.reset_index().sort_values("date", ascending=False)
+
+
+# ── Next up (coach suggestions) ───────────────────────────────────────────────
+
+def lookup_problem(con, name: str):
+    """(url, category, source, difficulty) for an exact, case-insensitive name
+    match: tracked problems first, then the NeetCode catalog. Also tries the
+    name without a trailing "(NeetCode)" / "(LeetCode 1823)" style note."""
+    candidates = [name.strip()]
+    stripped = re.sub(r"\s*\(.*?\)\s*$", "", name).strip()
+    if stripped and stripped != candidates[0]:
+        candidates.append(stripped)
+    for cand in candidates:
+        for table in ("problems", "catalog"):
+            try:
+                row = con.execute(
+                    f"SELECT url, category, source, difficulty FROM {table} WHERE lower(name)=lower(?) LIMIT 1",
+                    (cand,),
+                ).fetchone()
+            except sqlite3.OperationalError:  # table missing on an old DB
+                row = None
+            if row:
+                return row
+    return None
+
+
+def normalize_drill(nd) -> Optional[dict]:
+    """Accepts the coach's structured next_drill, or a plain string from older
+    replies, and returns {kind, title, problem_name, description, minutes}."""
+    if not nd:
+        return None
+    if isinstance(nd, str):
+        return {"kind": "drill", "title": nd.strip(), "problem_name": "", "description": nd.strip(), "minutes": None}
+    kind = nd.get("kind") if nd.get("kind") in ("problem", "drill") else "drill"
+    title = str(nd.get("title") or nd.get("problem_name") or "").strip()
+    if not title:
+        return None
+    minutes = nd.get("minutes")
+    return {"kind": kind, "title": title, "problem_name": str(nd.get("problem_name") or "").strip(),
+            "description": str(nd.get("description") or "").strip(),
+            "minutes": int(minutes) if isinstance(minutes, (int, float)) and minutes > 0 else None}
+
+
+def add_next_up(con, next_drill, attempt_id: Optional[int] = None) -> Optional[int]:
+    """Add a coach suggestion to the Next up list. Problems are matched to
+    NeetCode/LeetCode so they get a link; drills (and problems that don't
+    match) become description cards. Skips duplicates of an open item."""
+    d = normalize_drill(next_drill)
+    if d is None:
+        return None
+    url = category = difficulty = None
+    if d["kind"] == "problem":
+        hit = lookup_problem(con, d["problem_name"] or d["title"])
+        if hit:
+            url, category, _, difficulty = hit
+    minutes = d["minutes"] or (DEFAULT_MINUTES.get(difficulty or "", 25) if d["kind"] == "problem"
+                               else DEFAULT_DRILL_MINUTES)
+    dup = con.execute(
+        "SELECT id FROM next_up WHERE status='open' AND (problem_url=? OR lower(title)=lower(?))",
+        (url, d["title"]),
+    ).fetchone()
+    if dup:
+        return None
+    cur = con.execute(
+        """INSERT INTO next_up (created_at, attempt_id, kind, title, problem_url, category, difficulty,
+                                description, minutes)
+           VALUES (?,?,?,?,?,?,?,?,?)""",
+        (_now_local(), attempt_id, d["kind"], d["title"], url, category or "", difficulty,
+         d["description"], minutes),
+    )
+    con.commit()
+    return cur.lastrowid
+
+
+def set_next_up_status(con, item_id: int, status: str) -> None:
+    if status not in ("open", "done", "dismissed"):
+        raise ValueError(status)
+    con.execute("UPDATE next_up SET status=?, done_at=? WHERE id=?",
+                (status, None if status == "open" else _now_local(), item_id))
+    con.commit()
+
+
+def _auto_complete_next_up(con) -> None:
+    """An open item is done once you've worked on it after it was suggested:
+    a review of its link, or a logged attempt with the same name."""
+    rows = con.execute("SELECT id, created_at, problem_url, title FROM next_up WHERE status='open'").fetchall()
+    for item_id, created, url, title in rows:
+        hit = None
+        if url:
+            hit = con.execute("SELECT 1 FROM review_history WHERE problem_url=? AND reviewed_at>=? LIMIT 1",
+                              (url, _local_to_utc(created))).fetchone()
+        if not hit:
+            hit = con.execute("SELECT 1 FROM attempts WHERE lower(problem_name)=lower(?) AND attempted_at>=? LIMIT 1",
+                              (title, created)).fetchone()
+        if hit:
+            con.execute("UPDATE next_up SET status='done', done_at=? WHERE id=?", (_now_local(), item_id))
+    con.commit()
+
+
+def load_next_up(con) -> pd.DataFrame:
+    """Open coach suggestions, oldest first, with the problem they came from."""
+    _auto_complete_next_up(con)
+    return pd.read_sql_query(
+        """SELECT n.*, a.problem_name AS from_problem
+           FROM next_up n LEFT JOIN attempts a ON a.id = n.attempt_id
+           WHERE n.status='open' ORDER BY n.created_at, n.id""",
+        con,
+    )
 
 
 # ── Interviews ────────────────────────────────────────────────────────────────
