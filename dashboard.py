@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 import coach
+import skitheme
 from blind75 import BLIND_75, BLIND_75_EXTRAS
 
 DESKTOP   = Path(__file__).parent
@@ -514,27 +515,14 @@ def show_dataframe(data: pd.DataFrame, **kwargs):
         kwargs.pop("use_container_width", None)
         st.dataframe(data, **kwargs)
 
-BADGE = {
-    "Solved": ("✅", "#2e7d32"),
-    "Hint":   ("💡", "#e65100"),
-    "Failed": ("❌", "#c62828"),
-    "Skip":   ("⏭",  "#757575"),
+BADGE_COLOR = {
+    "Solved": "#14899B",
+    "Hint":   "#E8A33D",
+    "Failed": "#E0455F",
+    "Skip":   "#8AA3B3",
 }
 
-DIFFICULTY_COLOR = {
-    "Easy":   "#2e7d32",
-    "Medium": "#e65100",
-    "Hard":   "#c62828",
-}
-
-def difficulty_badge_html(difficulty) -> str:
-    if not difficulty or pd.isna(difficulty):
-        return ""
-    color = DIFFICULTY_COLOR.get(difficulty, "#555")
-    return (
-        f'<span style="background:{color};color:white;padding:1px 8px;'
-        f'border-radius:10px;font-size:0.8em">{difficulty}</span>'
-    )
+difficulty_badge_html = skitheme.difficulty_badge_html
 
 def render_card(row, key_suffix: str, reason: str = ""):
     url       = row["url"]
@@ -544,43 +532,42 @@ def render_card(row, key_suffix: str, reason: str = ""):
     source    = row.get("source", "neetcode")
     solved    = int(row.get("solved_count",   0))
     struggled = int(row.get("struggle_count", 0))
-    last_res  = row.get("last_result") or ""
-    last_rev  = str(row.get("last_reviewed") or row.get("last_accepted") or "—")[:10]
+    last_res  = row.get("last_result")
+    last_res  = last_res if isinstance(last_res, str) else ""
+    last_rev  = row.get("last_reviewed")
+    if not isinstance(last_rev, str) or not last_rev:
+        last_rev = row.get("last_accepted")
+    last_rev  = str(last_rev)[:10] if isinstance(last_rev, str) and last_rev else "—"
 
-    star = "⭐ " if starred else ""
-    emoji, color = BADGE.get(last_res, ("", "#555"))
-    badge_html = (
-        f'<span style="background:{color};color:white;padding:1px 8px;'
-        f'border-radius:10px;font-size:0.8em">{emoji} {last_res}</span>'
-    ) if last_res else ""
-    source_html = (
-        '<span style="background:#333;color:white;padding:1px 8px;'
-        'border-radius:10px;font-size:0.8em">LeetCode-only</span>'
-    ) if source == "leetcode" else ""
+    star = skitheme.star_html() + " " if starred else ""
+    color = BADGE_COLOR.get(last_res, "#555")
+    badge_html = f'<span class="chip" style="background:{color}">{last_res}</span>' if last_res else ""
+    source_html = '<span class="chip" style="background:#0F2A3D">LeetCode</span>' if source == "leetcode" else ""
     diff_html = difficulty_badge_html(row.get("difficulty"))
 
-    st.markdown(
-        f"**{star}{name}** &nbsp; "
-        f'<code style="font-size:0.8em">{cat}</code> &nbsp; {diff_html} &nbsp; {badge_html} &nbsp; {source_html}',
-        unsafe_allow_html=True,
-    )
-    if reason:
-        st.caption(f"💡 {reason}")
-    st.caption(f"Last seen: {last_rev} · Solved {solved}× · Struggled {struggled}×")
-    coach_note = latest_coach_note(url)
-    if coach_note:
-        st.info(f"🧑‍🏫 **Coach ({coach_note[0]}):** {coach_note[1]}")
-    link_label = "Open on LeetCode ↗" if source == "leetcode" else "Open in NeetCode ↗"
-    st.markdown(f"[{link_label}]({url})")
+    with st.container(border=True):
+        st.markdown(
+            f"**{star}{name}** &nbsp; "
+            f'<code>{cat}</code> &nbsp; {diff_html} &nbsp; {badge_html} {source_html}',
+            unsafe_allow_html=True,
+        )
+        if reason:
+            st.caption(f"Why this one: {reason}")
+        st.caption(f"Last seen: {last_rev} · Solved {solved}× · Struggled {struggled}×")
+        coach_note = latest_coach_note(url)
+        if coach_note:
+            st.info(f"**Coach ({coach_note[0]}):** {coach_note[1]}", icon=":material/school:")
+        link_label = "Open on LeetCode ↗" if source == "leetcode" else "Open in NeetCode ↗"
+        st.markdown(f"[{link_label}]({url})")
 
-    with st.form(key=f"form_{key_suffix}_{url}"):
-        notes = st.text_input("Notes", placeholder="What tripped you up? (optional)")
-        c1, c2, c3, c4, c5 = st.columns(5)
-        solved_btn = c1.form_submit_button("✅ Solved")
-        hint_btn   = c2.form_submit_button("💡 Hint")
-        failed_btn = c3.form_submit_button("❌ Failed")
-        skip_btn   = c4.form_submit_button("⏭ Skip")
-        star_btn   = c5.form_submit_button("☆ Unstar" if starred else "⭐ Star")
+        with st.form(key=f"form_{key_suffix}_{url}"):
+            notes = st.text_input("Notes", placeholder="What tripped you up? (optional)")
+            c1, c2, c3, c4, c5 = st.columns(5)
+            solved_btn = c1.form_submit_button("Solved", icon=":material/check_circle:")
+            hint_btn   = c2.form_submit_button("Hint", icon=":material/lightbulb:")
+            failed_btn = c3.form_submit_button("Failed", icon=":material/cancel:")
+            skip_btn   = c4.form_submit_button("Skip", icon=":material/skip_next:")
+            star_btn   = c5.form_submit_button("Unstar" if starred else "Star", icon=":material/star:" if starred else ":material/star_outline:")
 
     if star_btn:
         set_starred(url, name, cat, source, not starred)
@@ -608,12 +595,11 @@ def render_card(row, key_suffix: str, reason: str = ""):
         record_review(url, "Skip", notes)
         st.rerun()
 
-    st.markdown("---")
-
 # ── App ───────────────────────────────────────────────────────────────────────
 
 def main():
-    st.set_page_config(page_title="NeetCode Review", page_icon="🧠", layout="wide")
+    st.set_page_config(page_title="NeetCode Review", page_icon=":material/downhill_skiing:", layout="wide")
+    st.markdown(skitheme.CSS, unsafe_allow_html=True)
     init_db()
 
     df   = load_problems()
@@ -624,13 +610,17 @@ def main():
     def weak_reason(category: str) -> str:
         return "One of your weaker patterns by struggle rate" if category in weak_top else ""
 
-    st.title("🧠 NeetCode Spaced Repetition")
+    st.markdown(
+        skitheme.banner_html("Powder Day Problem Tracker", "Carve your way through NeetCode, one run at a time."),
+        unsafe_allow_html=True,
+    )
     if coach_error := st.session_state.pop("coach_error", None):
         st.warning(f"Coach unavailable: {coach_error}")
     st.caption(f"{len(df)} problems tracked · {len(done)} reviewed today")
 
     tab_queue, tab_recommend, tab_overdue, tab_browse, tab_stats = st.tabs([
-        "📋 Today's Queue", "🎯 Recommended", "🚨 Overdue", "📂 Browse by Pattern", "📊 Statistics",
+        ":material/downhill_skiing: Today's Runs", ":material/flag: Recommended", ":material/warning: Off-Piste",
+        ":material/landscape: Browse by Pattern", ":material/bar_chart: Statistics",
     ])
 
     # ── Today's Queue ────────────────────────────────────────────────────────
@@ -644,7 +634,7 @@ def main():
         queue = build_queue(df, capacity, done, max_per_cat_frac=max_per_cat_pct / 100)
 
         if queue.empty:
-            st.success("🎉 You've completed today's review queue!")
+            st.success("You've hit the lodge — today's runs are done!", icon=":material/local_cafe:")
         else:
             st.write(f"**{len(queue)} problems queued** (capacity: {capacity})")
             for _, row in queue.iterrows():
@@ -652,7 +642,7 @@ def main():
 
     # ── Recommended ──────────────────────────────────────────────────────────
     with tab_recommend:
-        st.subheader("🆕 New problems to try")
+        st.subheader("New problems to try")
         catalog_df = load_catalog()
         if catalog_df.empty:
             st.info(
@@ -675,7 +665,7 @@ def main():
                 todo, hidden_n = hide_reviewed_today(todo, done)
 
                 rank_key = f"ai_rank_{problem_set}"
-                if st.button("✨ Rank with AI", help="Order the next problems by your weak spots and prerequisites"):
+                if st.button("Rank with AI", icon=":material/auto_awesome:", help="Order the next problems by your weak spots and prerequisites"):
                     with st.spinner("Claude is ranking your next problems…"):
                         ranking, err = ai_rank(todo, set_df, weak_df)
                     if err:
@@ -692,7 +682,7 @@ def main():
                     if hidden_n:
                         st.success("Nothing left for today — attempted problems return tomorrow.")
                     else:
-                        st.success(f"🎉 You've solved every {problem_set} problem!")
+                        st.success(f"You've solved every {problem_set} problem!", icon=":material/emoji_events:")
                 else:
                     # Same widget-count concern as the overdue tab: each card is a
                     # full form, so only render the next few, in list order.
@@ -701,7 +691,7 @@ def main():
                     for _, row in todo.head(show_n).iterrows():
                         render_card(row, f"set_{problem_set}", reason=row.get("reason", ""))
 
-        st.subheader("📉 Your weakest patterns")
+        st.subheader("Your weakest patterns")
         if weak_df.empty:
             st.info(f"Not enough review history yet (need ≥{MIN_ATTEMPTS_FOR_WEAKNESS} attempts in a pattern).")
         else:
@@ -737,9 +727,11 @@ def main():
 
     # ── Browse by Pattern ────────────────────────────────────────────────────
     with tab_browse:
-        search = st.text_input("🔍 Search", placeholder="problem name or category…")
+        search = st.text_input("Search", icon=":material/search:", placeholder="problem name or category…")
         diffs_present = [d for d in ["Easy", "Medium", "Hard"] if d in df["difficulty"].unique()]
-        difficulty_filter = st.multiselect("Difficulty", diffs_present, default=diffs_present)
+        difficulty_filter = st.multiselect(
+            "Trail rating", diffs_present, default=diffs_present, format_func=skitheme.DIFFICULTY_GLYPH.get
+        )
 
         filtered = (
             df[
@@ -759,13 +751,12 @@ def main():
                 for _, row in cat_df.iterrows():
                     last_res = row.get("last_result") or ""
                     last_rev = str(row.get("last_reviewed") or row.get("last_accepted") or "—")[:10]
-                    star     = "⭐ " if row["starred"] else ""
-                    emoji    = BADGE.get(last_res, ("",))[0]
-                    source_tag = "🔶 " if row.get("source") == "leetcode" else ""
+                    star     = skitheme.star_html(16) + " " if row["starred"] else ""
+                    source_tag = "<code>LC</code> " if row.get("source") == "leetcode" else ""
                     diff_html  = difficulty_badge_html(row.get("difficulty"))
                     st.markdown(
                         f"{star}{source_tag}[{row['name']}]({row['url']})  "
-                        f"&nbsp; {diff_html} &nbsp; {emoji} `{last_res or 'not reviewed'}` &nbsp; `{last_rev}`",
+                        f"&nbsp; {diff_html} &nbsp; `{last_res or 'not reviewed'}` &nbsp; `{last_rev}`",
                         unsafe_allow_html=True,
                     )
 
@@ -814,13 +805,13 @@ def main():
             .round(1)
             .rename("avg days since last review")
         )
-        st.bar_chart(pattern_avg)
+        st.bar_chart(pattern_avg, color="#F0408F")
 
         st.subheader("Outcome breakdown")
         hist = recent_history(200)
         if not hist.empty:
             counts = hist["result"].value_counts().rename("count")
-            st.bar_chart(counts)
+            st.bar_chart(counts, color="#14899B")
 
         st.subheader("Recent activity (last 30)")
         hist30 = recent_history(30)
