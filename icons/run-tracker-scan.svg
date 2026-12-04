@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9D3DE"/><stop offset="1" stop-color="#F0A3BC"/></linearGradient>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#3B1F2B" flood-opacity="0.28"/></filter>
+  <clipPath id="badge"><circle cx="512" cy="500" r="292"/></clipPath>
+  <path id="arcTop" d="M 182 500 A 330 330 0 0 1 842 500"/>
+  <path id="arcBot" d="M 166 500 A 346 346 0 0 0 858 500"/>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)" filter="url(#shadow)"/>
+<rect x="128" y="128" width="768" height="768" rx="162" fill="none" stroke="#FFF4E8" stroke-width="6" stroke-dasharray="2 18" stroke-linecap="round"/>
+<circle cx="512" cy="500" r="368" fill="#B8325F"/>
+<circle cx="512" cy="500" r="356" fill="none" stroke="#FFF4E8" stroke-width="4"/>
+<circle cx="512" cy="500" r="300" fill="#FFF4E8"/>
+<text x="293.5" y="269.0" transform="rotate(-43.4 293.5 269.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">P</text>
+<text x="319.7" y="246.7" transform="rotate(-37.2 319.7 246.7)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">R</text>
+<text x="350.3" y="226.2" transform="rotate(-30.6 350.3 226.2)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">O</text>
+<text x="382.4" y="209.6" transform="rotate(-24.1 382.4 209.6)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">B</text>
+<text x="413.3" y="197.7" transform="rotate(-18.1 413.3 197.7)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">L</text>
+<text x="444.4" y="189.3" transform="rotate(-12.3 444.4 189.3)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">E</text>
+<text x="481.9" y="183.4" transform="rotate(-5.4 481.9 183.4)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">M</text>
+<text x="512.0" y="182.0" transform="rotate(0.0 512.0 182.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8"> </text>
+<text x="538.5" y="183.1" transform="rotate(4.8 538.5 183.1)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">T</text>
+<text x="574.0" y="188.1" transform="rotate(11.2 574.0 188.1)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">R</text>
+<text x="609.2" y="197.2" transform="rotate(17.8 609.2 197.2)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">A</text>
+<text x="642.6" y="210.1" transform="rotate(24.2 642.6 210.1)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">C</text>
+<text x="674.4" y="226.6" transform="rotate(30.7 674.4 226.6)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">K</text>
+<text x="703.3" y="246.0" transform="rotate(37.0 703.3 246.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">E</text>
+<text x="729.5" y="268.0" transform="rotate(43.2 729.5 268.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">R</text>
+<g clip-path="url(#badge)">
+<rect x="200" y="190" width="624" height="620" fill="#FBE3EA"/>
+<circle cx="640" cy="360" r="62" fill="#E3A92B"/>
+<circle cx="640" cy="360" r="82" fill="none" stroke="#E3A92B" stroke-width="5" stroke-dasharray="6 14"/>
+<path d="M 200 640 L 330 470 L 410 560 L 520 400 L 600 500 L 690 430 L 830 640 Z" fill="#F0A3BC"/>
+
+<path d="M 200 700 L 330 560 L 430 640 L 560 500 L 830 700 Z" fill="#2F5D4A"/>
+<path d="M 560 500 L 520 548 L 544 538 L 562 556 L 584 534 L 604 546 Z" fill="#FFF4E8"/>
+<path d="M 330 560 L 302 592 L 320 584 L 334 598 L 352 580 Z" fill="#FFF4E8"/>
+<path d="M 200 690 Q 512 640 830 690 L 830 820 L 200 820 Z" fill="#FFFDF8"/>
+<path d="M 318.8 571.8 A 200 200 0 0 1 563.8 326.8" fill="none" stroke="#E3A92B" stroke-width="18" stroke-linecap="round"/><path d="M 598.5 336.1 L 571.5 297.8 L 556.0 355.8 Z" fill="#E3A92B"/><path d="M 705.2 468.2 A 200 200 0 0 1 460.2 713.2" fill="none" stroke="#E3A92B" stroke-width="18" stroke-linecap="round"/><path d="M 425.5 703.9 L 452.5 742.2 L 468.0 684.2 Z" fill="#E3A92B"/><g transform="translate(512 520)"><g transform="rotate(32)">
+<rect x="-17" y="-200" width="34" height="390" rx="17" fill="#B8325F" stroke="#8E2147" stroke-width="5"/>
+<rect x="-22" y="-10" width="44" height="40" rx="6" fill="#3B1F2B"/></g><g transform="rotate(-32)">
+<rect x="-17" y="-200" width="34" height="390" rx="17" fill="#B8325F" stroke="#8E2147" stroke-width="5"/>
+<rect x="-22" y="-10" width="44" height="40" rx="6" fill="#3B1F2B"/></g></g></g>
+<circle cx="512" cy="500" r="292" fill="none" stroke="#8E2147" stroke-width="6"/>
+<path d="M 268 742 L 316 742 L 316 818 L 268 818 L 292 780 Z" fill="#8E2147"/>
+<path d="M 756 742 L 708 742 L 708 818 L 756 818 L 732 780 Z" fill="#8E2147"/>
+<rect x="300" y="722" width="424" height="104" rx="10" fill="#B8325F" stroke="#FFF4E8" stroke-width="5"/>
+<text x="512" y="801" text-anchor="middle" font-family="Yellowtail" font-size="84" fill="#FFF4E8">Scan</text>
+</svg>

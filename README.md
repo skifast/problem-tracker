@@ -108,6 +108,20 @@ In the NeetCode 150 and Blind 75 views, a problem counts as done when its checkb
 on NeetCode (picked up the next time the crawler runs) or you clicked **Solved** here.
 LeetCode submission history alone does not count.
 
+## Interview prep: Tonight, Practice Log, Interviews
+
+Three tabs sit in front of the review tabs:
+
+- **Tonight** shows the next interview with a countdown, the two habits to work on (from the gap tags of the last 2 weeks), recent takeaways, untried problems in the interview's likely topics, and reviews weighted toward those topics.
+- **Practice Log** records each problem you work on: approach, minutes, hints, bugs, code, gap tags and a takeaway. If the problem has a link, saving it also counts as a review. **Coach this attempt** runs `practice_coach.py`, which uses `coach.py`'s model, credentials and errors. Without credentials, turn on **Export for Claude chat**, paste the prompt into Claude, and paste the JSON reply back.
+- **Interviews** lets you add interviews, or import them from Google Calendar's secret iCal address (or `PREP_CALENDAR_ICS_URL`). An interview's likely topics steer the Tonight tab.
+
+Logging from a Claude chat: `log_attempt.py` takes attempts as JSON (see its docstring) and is what the `log-practice` skill calls after a practice session.
+
+### Double-click launchers
+
+`Launch Dashboard.command` and `Run Tracker Scan.command` create `venv/` on first run (Python 3.11+, or one made by mambaforge if none is installed). They read only the `ANTHROPIC_API_KEY`, `COACH_MODEL` and `PREP_CALENDAR_ICS_URL` lines from `~/.zshrc`. The scan launcher opens Chrome with `~/chrome-debug-profile` on port 9222. Put shortcuts on the Desktop with Finder's **Make Alias**. `icons/Set Icons.command` applies the ski-club icons.
+
 ## AI features
 
 All need `ANTHROPIC_API_KEY`.
