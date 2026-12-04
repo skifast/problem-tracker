@@ -11,6 +11,34 @@ A personal tracker for coding interview practice. It keeps a record of the probl
 - **Daily email**: a summary of the problems due for review, sent on a schedule.
 - **Interview prep notes**: write-ups and study material in the `Interview Prep` and `docs` folders.
 
+## Interview prep (Phase 1)
+
+The dashboard is now an interview-prep home, not only a review queue. Three new tabs come first:
+
+- **🌙 Tonight**: your next interview and countdown, the two habits to work on (from the gaps you've tagged in the last 2 weeks), recent takeaways, untried problems in the interview's likely topics, and spaced-repetition reviews weighted toward those topics.
+- **📝 Practice Log**: log each problem you work on (approach, minutes, hints, bugs, code, gap tags, takeaway). Problems with a link are also recorded as a review, so the queue stays in sync. Each attempt can be reviewed by the Claude coach.
+- **📅 Interviews**: add interviews by hand or import them from Google Calendar, and set each one's likely topics, which steer the Tonight tab.
+
+### Claude coach
+
+The coach reads an attempt and returns gap tags, a one-line takeaway, feedback and a drill for the next night.
+
+- **In-app**: `export ANTHROPIC_API_KEY=...` before `streamlit run dashboard.py`, then click "Coach this attempt". The model defaults to `claude-sonnet-5-5`; override with `PREP_COACH_MODEL`.
+- **Without an API key**: turn on "Export for Claude chat" on an attempt, paste the prompt into Claude, and paste the JSON reply back.
+
+### Calendar import
+
+In Google Calendar, go to Settings → your calendar → Integrate calendar → "Secret address in iCal format". Paste it into the Interviews tab or set `PREP_CALENDAR_ICS_URL`. Only events with words like interview, screen, onsite or recruiter in the title are imported. Re-importing updates times and titles without overwriting topics or notes you've set in the app. Keep this URL private, since anyone with it can read the calendar.
+
+### New files
+
+| File | Purpose |
+| --- | --- |
+| `prep.py` | Attempts, interviews and nightly-plan logic (no UI) |
+| `coach.py` | Claude coach prompt, API call and reply parsing |
+| `calendar_ics.py` | iCal feed parsing and interview import |
+| `test_prep.py` | Tests for the three files above |
+
 ## Project layout
 
 | File | Purpose |

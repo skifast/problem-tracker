@@ -7,3 +7,7 @@ pandas==3.0.5
 
 # After installing, playwright also needs its browser binary:
 #   playwright install chromium
+
+# Claude coach (coach.py) -- optional; only needed for in-app coaching.
+# Without it (or without ANTHROPIC_API_KEY) the export-to-chat path still works.
+anthropic>=0.40

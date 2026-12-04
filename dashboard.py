@@ -5,8 +5,14 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
+import os
+
 import pandas as pd
 import streamlit as st
+
+import calendar_ics
+import coach
+import prep
 
 DESKTOP   = Path(__file__).parent
 DB_PATH   = DESKTOP / "problems.db"
@@ -40,6 +46,7 @@ def init_db():
                 notes       TEXT NOT NULL DEFAULT ''
             );
         """)
+        prep.init_prep_tables(con)  # attempts + interviews (prep.py)
 
 # ── Queries ───────────────────────────────────────────────────────────────────
 
@@ -197,11 +204,15 @@ def score_row(row) -> float:
 def build_queue(
     df: pd.DataFrame, capacity: int, done: set,
     max_per_cat_frac: float = DEFAULT_MAX_PER_CATEGORY_PCT / 100,
+    score_fn=None,
 ) -> pd.DataFrame:
+    # score_fn lets the Tonight tab boost the next interview's topics
+    # (prep.make_plan_scorer) without changing the plain review queue.
+    score_fn = score_fn or score_row
     candidates = df[~df["url"].isin(done)].copy()
     if candidates.empty:
         return candidates
-    candidates["score"] = candidates.apply(score_row, axis=1)
+    candidates["score"] = candidates.apply(score_fn, axis=1)
     candidates = candidates.sort_values("score", ascending=False)
 
     # Soft cap, not a hard one: this first pass fills at most max_per_cat
@@ -300,6 +311,11 @@ def recommend_new_problems(
 
 # ── UI helpers ────────────────────────────────────────────────────────────────
 
+def rerun():
+    """st.experimental_rerun was removed in newer Streamlit (the pinned 1.63
+    doesn't have it), which made the review buttons crash after saving."""
+    (getattr(st, "rerun", None) or st.experimental_rerun)()
+
 def show_dataframe(data: pd.DataFrame, **kwargs):
     """st.dataframe wrapper that degrades gracefully on a Streamlit older
     than 1.19 (hide_index) / 1.18 (use_container_width) -- this app has
@@ -385,23 +401,288 @@ def render_card(row, key_suffix: str, reason: str = ""):
         ensure_tracked(url, name, cat, source)
     if solved_btn:
         record_review(url, "Solved", notes)
-        st.experimental_rerun()
+        rerun()
     if hint_btn:
         record_review(url, "Hint", notes)
-        st.experimental_rerun()
+        rerun()
     if failed_btn:
         record_review(url, "Failed", notes)
-        st.experimental_rerun()
+        rerun()
     if skip_btn:
         record_review(url, "Skip", notes)
-        st.experimental_rerun()
+        rerun()
 
     st.markdown("---")
+
+
+# ── Interview prep tabs (data logic lives in prep.py / coach.py) ─────────────
+
+OTHER_PROBLEM = "— Not in the list (enter below) —"
+
+def _interview_label(row) -> str:
+    d = prep.days_until(row["scheduled_at"])
+    when = "today" if d == 0 else ("tomorrow" if d == 1 else f"in {d} days")
+    return f"{row['title']} — {str(row['scheduled_at'])[:16].replace('T', ' ')} ({when})"
+
+def render_tonight(df: pd.DataFrame, done: set):
+    with db() as con:
+        upcoming = prep.upcoming_interviews(con)
+        recent   = prep.load_attempts(con, days=prep.GAP_WINDOW_DAYS)
+    interview, focus = prep.focus_topics(upcoming)
+
+    # 1. What tonight is for
+    if not upcoming.empty:
+        nxt = upcoming.iloc[0]
+        st.subheader(f"📅 Next: {_interview_label(nxt)}")
+        if focus:
+            st.caption("Tonight's queue is weighted toward: " + ", ".join(focus))
+        else:
+            st.caption("Add likely topics to this interview in the Interviews tab to steer tonight's queue.")
+    else:
+        st.info("No upcoming interviews. Add one in the Interviews tab and the plan will weight its topics.")
+
+    # 2. Habits to practice, from the gaps you've been tagging
+    gaps = prep.gap_counts(recent)
+    st.subheader("🎯 Habits to practice tonight")
+    if gaps.empty:
+        st.caption("No gap tags in the last two weeks yet. Log attempts in Practice Log (or let the coach tag them).")
+    for tag, cnt, drill in prep.top_drills(gaps):
+        st.markdown(f"**{tag}** · tagged {cnt}× in the last 2 weeks  \n{drill}")
+
+    # 3. Recent takeaways, so last night's lesson is the first thing you see
+    takeaways = recent[recent["takeaway"].fillna("") != ""].head(3)
+    if not takeaways.empty:
+        st.subheader("📝 Recent takeaways")
+        for _, a in takeaways.iterrows():
+            st.markdown(f"- **{a['problem_name']}**: {a['takeaway']}")
+
+    # 4. Fresh problems in the interview's topics
+    if focus:
+        st.subheader("🆕 New problems for the interview topics")
+        fresh = prep.new_focus_problems(load_catalog(), df, focus)
+        if fresh.empty:
+            st.caption("No untried catalog problems in those topics (or catalog not scraped yet).")
+        for _, row in fresh.iterrows():
+            render_card(row, "tn", reason=f"Untried {row['category']} problem")
+
+    # 5. Spaced-repetition reviews, boosted toward the focus topics
+    st.subheader("🔁 Reviews")
+    capacity = st.select_slider("How many reviews tonight", options=CAPACITY_OPTIONS, value=3, key="tonight_cap")
+    queue = build_queue(df, capacity, done, score_fn=prep.make_plan_scorer(score_row, focus))
+    if queue.empty:
+        st.success("Nothing due for review.")
+    for _, row in queue.iterrows():
+        reason = "Interview topic" if row["category"] in focus else ""
+        render_card(row, "tr", reason=reason)
+
+def _problem_options(df: pd.DataFrame) -> dict:
+    """label -> (url, name, category, source) across tracked + catalog problems."""
+    cat = load_catalog()
+    both = pd.concat([df[["url", "name", "category", "source"]],
+                      cat[["url", "name", "category", "source"]]], ignore_index=True)
+    both = both.drop_duplicates("url").sort_values("name")
+    return {f"{r['name']} · {r['category']}": (r["url"], r["name"], r["category"], r["source"])
+            for _, r in both.iterrows()}
+
+def render_log_form(df: pd.DataFrame, upcoming: pd.DataFrame):
+    options = _problem_options(df)
+    categories = sorted(set(prep.DEFAULT_CATEGORIES) | set(df["category"].dropna()))
+    iv_labels = {"(none)": None}
+    iv_labels.update({_interview_label(r): int(r["id"]) for _, r in upcoming.iterrows()})
+
+    with st.form("log_attempt", clear_on_submit=True):
+        pick = st.selectbox("Problem", [OTHER_PROBLEM] + list(options), index=None,
+                            placeholder="Search tracked + NeetCode catalog problems…")
+        c1, c2, c3 = st.columns(3)
+        other_name = c1.text_input("…or problem name", placeholder="e.g. Find the Winner of the Circular Game")
+        other_url  = c2.text_input("…and link (optional)", placeholder="https://leetcode.com/problems/…")
+        other_cat  = c3.selectbox("…and pattern", [""] + categories)
+
+        c1, c2, c3, c4 = st.columns(4)
+        outcome = c1.selectbox("Outcome", prep.OUTCOMES)
+        minutes = c2.number_input("Minutes", min_value=0, max_value=300, value=25, step=5)
+        hints   = c3.number_input("Hints used", min_value=0, max_value=20, value=0)
+        iv      = c4.selectbox("For interview", list(iv_labels))
+
+        approach = st.text_area("Approach (what you planned before coding)", height=80)
+        bugs     = st.text_area("Bugs you hit", height=68, placeholder="off-by-one in the wraparound, forgot empty input…")
+        code     = st.text_area("Code (optional, helps the coach)", height=150)
+        notes    = st.text_input("Notes")
+        tags     = st.multiselect("Gap tags (the coach can add more)", prep.GAP_TAGS)
+        takeaway = st.text_input("Takeaway (one line for future you)")
+        submitted = st.form_submit_button("Save attempt")
+
+    if not submitted:
+        return
+    if pick and pick != OTHER_PROBLEM:
+        url, name, category, source = options[pick]
+    else:
+        url, name, category, source = other_url.strip() or None, other_name.strip(), other_cat, (
+            "leetcode" if "leetcode.com" in other_url else "neetcode")
+    if not name:
+        st.error("Pick a problem or type its name.")
+        return
+    with db() as con:
+        prep.log_attempt(con, name, outcome, problem_url=url, category=category or "",
+                         minutes=int(minutes), hints=int(hints), approach=approach, bugs=bugs,
+                         code=code, notes=notes, gap_tags=tags, takeaway=takeaway,
+                         interview_id=iv_labels[iv], source=source)
+    st.success(f"Saved {name}.")
+    rerun()
+
+def render_attempt(a, recent_gaps: dict, next_iv: dict):
+    clean = "✅" if a["outcome"] == "Solved" and not a["hints"] else BADGE.get(a["outcome"], ("",))[0]
+    mins = f"{int(a['minutes'])} min" if pd.notna(a["minutes"]) else "—"
+    with st.expander(f"{clean} {a['problem_name']} · {str(a['attempted_at'])[:10]} · {mins} · {a['hints']} hints"):
+        for label, key in [("Approach", "approach"), ("Bugs", "bugs"), ("Notes", "notes")]:
+            if a[key]:
+                st.markdown(f"**{label}:** {a[key]}")
+        if a["code"]:
+            st.code(a["code"], language="python")
+        if a["gap_tags"]:
+            st.markdown("**Gaps:** " + " · ".join(f"`{t}`" for t in prep.split_tags(a["gap_tags"])))
+        if a["takeaway"]:
+            st.markdown(f"**Takeaway:** {a['takeaway']}")
+        if a["coach_feedback"]:
+            st.markdown("**Coach:**")
+            st.write(a["coach_feedback"])
+
+        # pandas gives NaN for NULL columns; the coach prompt expects None.
+        attempt = {k: (None if isinstance(v, float) and pd.isna(v) else v) for k, v in a.to_dict().items()}
+        c1, c2 = st.columns(2)
+        if coach.api_available():
+            if c1.button("🧭 Coach this attempt", key=f"coach_{a['id']}"):
+                with st.spinner("Asking Claude…"):
+                    try:
+                        r = coach.coach_attempt(attempt, recent_gaps, next_iv)
+                    except Exception as e:  # network/key problems shouldn't kill the page
+                        st.error(f"Coach call failed: {e}")
+                    else:
+                        with db() as con:
+                            prep.save_coaching(con, int(a["id"]), coach.format_feedback(r),
+                                               r["gap_tags"], r["takeaway"] or a["takeaway"])
+                        rerun()
+        else:
+            c1.caption("Set ANTHROPIC_API_KEY to coach in-app, or use the export →")
+        show_export = c2.toggle("Export for Claude chat", key=f"exp_{a['id']}")
+        if show_export:
+            st.caption("Copy this into Claude, then paste the JSON reply below.")
+            st.code(coach.build_coach_prompt(attempt, recent_gaps, next_iv), language="text", wrap_lines=True)
+            reply = st.text_area("Paste Claude's reply", key=f"reply_{a['id']}", height=120)
+            if st.button("Save reply", key=f"save_reply_{a['id']}") and reply.strip():
+                try:
+                    r = coach.parse_coach_reply(reply)
+                except ValueError as e:
+                    st.error(str(e))
+                else:
+                    with db() as con:
+                        prep.save_coaching(con, int(a["id"]), coach.format_feedback(r),
+                                           r["gap_tags"], r["takeaway"] or a["takeaway"])
+                    rerun()
+
+def render_practice_log(df: pd.DataFrame):
+    with db() as con:
+        upcoming = prep.upcoming_interviews(con)
+        attempts = prep.load_attempts(con)
+    recent = attempts[attempts["attempted_at"] >= (datetime.now() - timedelta(days=prep.GAP_WINDOW_DAYS)).isoformat()]
+    recent_gaps = prep.gap_counts(recent).to_dict()
+    _, focus = prep.focus_topics(upcoming)
+    next_iv = upcoming.iloc[0].to_dict() if not upcoming.empty else None
+
+    st.subheader("➕ Log an attempt")
+    render_log_form(df, upcoming)
+
+    if attempts.empty:
+        st.info("No attempts logged yet.")
+        return
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("Practice nights")
+        show_dataframe(prep.session_summary(attempts).head(14), use_container_width=True, hide_index=True)
+    with c2:
+        st.subheader("Gaps, last 2 weeks")
+        if recent_gaps:
+            st.bar_chart(pd.Series(recent_gaps, name="times tagged"), horizontal=True)
+        else:
+            st.caption("No gap tags yet.")
+
+    st.subheader("Attempts")
+    for _, a in attempts.head(30).iterrows():
+        render_attempt(a, recent_gaps, next_iv)
+
+def render_interviews(df: pd.DataFrame):
+    categories = sorted(set(prep.DEFAULT_CATEGORIES) | set(df["category"].dropna()))
+    with db() as con:
+        upcoming = prep.upcoming_interviews(con)
+        everything = prep.all_interviews(con)
+
+    st.subheader("Upcoming")
+    if upcoming.empty:
+        st.info("Nothing scheduled.")
+    for _, iv in upcoming.iterrows():
+        with st.expander(_interview_label(iv), expanded=prep.days_until(iv["scheduled_at"]) <= 21):
+            with st.form(f"iv_{iv['id']}"):
+                c1, c2, c3 = st.columns(3)
+                company = c1.text_input("Company", iv["company"])
+                rnd     = c2.text_input("Round", iv["round"], placeholder="tech screen / onsite / system design")
+                fmt     = c3.text_input("Format", iv["format"], placeholder="45 min, CoderPad, 1 medium")
+                current = [t for t in prep.split_tags(iv["likely_topics"]) if t in categories]
+                topics  = st.multiselect("Likely topics (steers Tonight's plan)", categories, default=current)
+                notes   = st.text_area("Notes", iv["notes"], height=80)
+                c1, c2, c3 = st.columns(3)
+                save = c1.form_submit_button("Save")
+                mark_done = c2.form_submit_button("Mark done")
+                cancel = c3.form_submit_button("Cancelled")
+            if save or mark_done or cancel:
+                fields = dict(company=company, round=rnd, format=fmt, likely_topics=topics, notes=notes)
+                if mark_done:
+                    fields["status"] = "done"
+                if cancel:
+                    fields["status"] = "cancelled"
+                with db() as con:
+                    prep.update_interview(con, int(iv["id"]), **fields)
+                rerun()
+
+    st.subheader("➕ Add an interview")
+    with st.form("add_iv", clear_on_submit=True):
+        c1, c2 = st.columns(2)
+        title   = c1.text_input("Title", placeholder="Voleon technical screen")
+        company = c2.text_input("Company")
+        c1, c2, c3 = st.columns(3)
+        day  = c1.date_input("Date", value=date.today() + timedelta(days=7))
+        tm   = c2.time_input("Time", value=datetime.strptime("10:00", "%H:%M").time())
+        rnd  = c3.text_input("Round")
+        topics = st.multiselect("Likely topics", categories)
+        if st.form_submit_button("Add") and title.strip():
+            with db() as con:
+                prep.add_interview(con, title, datetime.combine(day, tm).isoformat(),
+                                   company=company, round=rnd, likely_topics=topics)
+            rerun()
+
+    st.subheader("📥 Import from Google Calendar")
+    st.caption("Uses your calendar's secret iCal address (Google Calendar → Settings → your calendar → "
+               "Integrate calendar). Imports events with words like interview, screen or onsite in the title.")
+    url = st.text_input("iCal URL", value=os.environ.get("PREP_CALENDAR_ICS_URL", ""), type="password")
+    if st.button("Import") and url:
+        try:
+            with db() as con:
+                added, updated = calendar_ics.sync_from_url(con, url)
+        except Exception as e:
+            st.error(f"Import failed: {e}")
+        else:
+            st.success(f"{added} added, {updated} updated.")
+
+    past = everything[~everything["id"].isin(upcoming["id"])]
+    if not past.empty:
+        st.subheader("Past and cancelled")
+        show_dataframe(past[["scheduled_at", "title", "company", "round", "status"]],
+                       use_container_width=True, hide_index=True)
 
 # ── App ───────────────────────────────────────────────────────────────────────
 
 def main():
-    st.set_page_config(page_title="NeetCode Review", page_icon="🧠", layout="wide")
+    st.set_page_config(page_title="Interview Prep", page_icon="🧠", layout="wide")
     init_db()
 
     df   = load_problems()
@@ -412,12 +693,21 @@ def main():
     def weak_reason(category: str) -> str:
         return "One of your weaker patterns by struggle rate" if category in weak_top else ""
 
-    st.title("🧠 NeetCode Spaced Repetition")
+    st.title("🧠 Interview Prep")
     st.caption(f"{len(df)} problems tracked · {len(done)} reviewed today")
 
-    tab_queue, tab_recommend, tab_overdue, tab_browse, tab_stats = st.tabs([
+    (tab_tonight, tab_log, tab_interviews, tab_queue, tab_recommend,
+     tab_overdue, tab_browse, tab_stats) = st.tabs([
+        "🌙 Tonight", "📝 Practice Log", "📅 Interviews",
         "📋 Today's Queue", "🎯 Recommended", "🚨 Overdue", "📂 Browse by Pattern", "📊 Statistics",
     ])
+
+    with tab_tonight:
+        render_tonight(df, done)
+    with tab_log:
+        render_practice_log(df)
+    with tab_interviews:
+        render_interviews(df)
 
     # ── Today's Queue ────────────────────────────────────────────────────────
     with tab_queue:
