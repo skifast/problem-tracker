@@ -311,6 +311,39 @@ def recommend_new_problems(
 
 # ── UI helpers ────────────────────────────────────────────────────────────────
 
+# Older Streamlit (e.g. conda base on Python 3.9) lacks some newer arguments
+# and widgets. These wrappers try the new form first and fall back, same idea
+# as show_dataframe() above.
+
+PICK_PROMPT = "— Search tracked + NeetCode catalog problems —"
+
+def pick_selectbox(container, label, options):
+    """Selectbox that starts empty. Returns None until something is picked."""
+    try:
+        return container.selectbox(label, options, index=None, placeholder=PICK_PROMPT)
+    except TypeError:  # no index=None / placeholder before Streamlit 1.27
+        choice = container.selectbox(label, [PICK_PROMPT] + list(options))
+        return None if choice == PICK_PROMPT else choice
+
+def toggle(container, label, key):
+    # Check the st module, not the container: on old Streamlit, a missing method
+    # on a column raises StreamlitAPIException rather than AttributeError.
+    if hasattr(st, "toggle"):  # st.toggle is 1.26+
+        return container.toggle(label, key=key)
+    return container.checkbox(label, key=key)
+
+def show_code(text, language="text"):
+    try:
+        st.code(text, language=language, wrap_lines=True)
+    except TypeError:  # wrap_lines is newer
+        st.code(text, language=language)
+
+def bar_chart_h(series):
+    try:
+        st.bar_chart(series, horizontal=True)
+    except TypeError:  # horizontal is newer
+        st.bar_chart(series)
+
 def rerun():
     """st.experimental_rerun was removed in newer Streamlit (the pinned 1.63
     doesn't have it), which made the review buttons crash after saving."""
@@ -491,8 +524,7 @@ def render_log_form(df: pd.DataFrame, upcoming: pd.DataFrame):
     iv_labels.update({_interview_label(r): int(r["id"]) for _, r in upcoming.iterrows()})
 
     with st.form("log_attempt", clear_on_submit=True):
-        pick = st.selectbox("Problem", [OTHER_PROBLEM] + list(options), index=None,
-                            placeholder="Search tracked + NeetCode catalog problems…")
+        pick = pick_selectbox(st, "Problem", [OTHER_PROBLEM] + list(options))
         c1, c2, c3 = st.columns(3)
         other_name = c1.text_input("…or problem name", placeholder="e.g. Find the Winner of the Circular Game")
         other_url  = c2.text_input("…and link (optional)", placeholder="https://leetcode.com/problems/…")
@@ -564,10 +596,10 @@ def render_attempt(a, recent_gaps: dict, next_iv: dict):
                         rerun()
         else:
             c1.caption("Set ANTHROPIC_API_KEY to coach in-app, or use the export →")
-        show_export = c2.toggle("Export for Claude chat", key=f"exp_{a['id']}")
+        show_export = toggle(c2, "Export for Claude chat", key=f"exp_{a['id']}")
         if show_export:
             st.caption("Copy this into Claude, then paste the JSON reply below.")
-            st.code(coach.build_coach_prompt(attempt, recent_gaps, next_iv), language="text", wrap_lines=True)
+            show_code(coach.build_coach_prompt(attempt, recent_gaps, next_iv))
             reply = st.text_area("Paste Claude's reply", key=f"reply_{a['id']}", height=120)
             if st.button("Save reply", key=f"save_reply_{a['id']}") and reply.strip():
                 try:
@@ -603,7 +635,7 @@ def render_practice_log(df: pd.DataFrame):
     with c2:
         st.subheader("Gaps, last 2 weeks")
         if recent_gaps:
-            st.bar_chart(pd.Series(recent_gaps, name="times tagged"), horizontal=True)
+            bar_chart_h(pd.Series(recent_gaps, name="times tagged"))
         else:
             st.caption("No gap tags yet.")
 
