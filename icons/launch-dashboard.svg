@@ -1,49 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9D3DE"/><stop offset="1" stop-color="#F0A3BC"/></linearGradient>
-  <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#3B1F2B" flood-opacity="0.28"/></filter>
-  <clipPath id="badge"><circle cx="512" cy="500" r="292"/></clipPath>
-  <path id="arcTop" d="M 182 500 A 330 330 0 0 1 842 500"/>
-  <path id="arcBot" d="M 166 500 A 346 346 0 0 0 858 500"/>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#124760"/><stop offset="1" stop-color="#0F2A3D"/></linearGradient>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/></filter>
+  <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
 </defs>
-<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)" filter="url(#shadow)"/>
-<rect x="128" y="128" width="768" height="768" rx="162" fill="none" stroke="#FFF4E8" stroke-width="6" stroke-dasharray="2 18" stroke-linecap="round"/>
-<circle cx="512" cy="500" r="368" fill="#B8325F"/>
-<circle cx="512" cy="500" r="356" fill="none" stroke="#FFF4E8" stroke-width="4"/>
-<circle cx="512" cy="500" r="300" fill="#FFF4E8"/>
-<text x="293.5" y="269.0" transform="rotate(-43.4 293.5 269.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">P</text>
-<text x="319.7" y="246.7" transform="rotate(-37.2 319.7 246.7)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">R</text>
-<text x="350.3" y="226.2" transform="rotate(-30.6 350.3 226.2)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">O</text>
-<text x="382.4" y="209.6" transform="rotate(-24.1 382.4 209.6)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">B</text>
-<text x="413.3" y="197.7" transform="rotate(-18.1 413.3 197.7)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">L</text>
-<text x="444.4" y="189.3" transform="rotate(-12.3 444.4 189.3)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">E</text>
-<text x="481.9" y="183.4" transform="rotate(-5.4 481.9 183.4)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">M</text>
-<text x="512.0" y="182.0" transform="rotate(0.0 512.0 182.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8"> </text>
-<text x="538.5" y="183.1" transform="rotate(4.8 538.5 183.1)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">T</text>
-<text x="574.0" y="188.1" transform="rotate(11.2 574.0 188.1)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">R</text>
-<text x="609.2" y="197.2" transform="rotate(17.8 609.2 197.2)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">A</text>
-<text x="642.6" y="210.1" transform="rotate(24.2 642.6 210.1)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">C</text>
-<text x="674.4" y="226.6" transform="rotate(30.7 674.4 226.6)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">K</text>
-<text x="703.3" y="246.0" transform="rotate(37.0 703.3 246.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">E</text>
-<text x="729.5" y="268.0" transform="rotate(43.2 729.5 268.0)" text-anchor="middle" dominant-baseline="central" font-family="DM Serif Display" font-size="46" fill="#FFF4E8">R</text>
-<g clip-path="url(#badge)">
-<rect x="200" y="190" width="624" height="620" fill="#FBE3EA"/>
-<circle cx="640" cy="360" r="62" fill="#E3A92B"/>
-<circle cx="640" cy="360" r="82" fill="none" stroke="#E3A92B" stroke-width="5" stroke-dasharray="6 14"/>
-<path d="M 200 640 L 330 470 L 410 560 L 520 400 L 600 500 L 690 430 L 830 640 Z" fill="#F0A3BC"/>
-
-<path d="M 200 700 L 300 590 L 360 640 L 450 520 L 520 590 L 620 450 L 830 700 Z" fill="#2F5D4A"/>
-<path d="M 300 590 L 276 616 L 292 610 L 304 622 L 318 606 Z" fill="#FFF4E8"/>
-<path d="M 450 520 L 418 556 L 438 548 L 452 562 L 470 544 L 482 552 Z" fill="#FFF4E8"/>
-<path d="M 620 450 L 580 506 L 604 494 L 622 512 L 642 490 L 664 504 Z" fill="#FFF4E8"/>
-<path d="M 240 690 L 300 610 L 360 650 L 450 540 L 520 600 L 620 470" fill="none" stroke="#B8325F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 22"/>
-<line x1="620" y1="452" x2="620" y2="372" stroke="#3B1F2B" stroke-width="7" stroke-linecap="round"/>
-<path d="M 623 374 L 676 390 L 623 408 Z" fill="#B8325F"/>
-<path d="M 200 700 Q 512 650 830 700 L 830 820 L 200 820 Z" fill="#FFFDF8"/>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)" filter="url(#sh)"/>
+<g clip-path="url(#tile)">
+<circle cx="700" cy="300" r="78" fill="#F0408F"/>
+<path d="M 100 924 L 330 520 L 470 700 L 100 924 Z" fill="#5CC0CF"/>
+<path d="M 160 924 L 540 300 L 924 924 Z" fill="#14899B"/>
+<path d="M 540 300 L 445 456 L 500 430 L 545 470 L 590 428 L 640 462 Z" fill="#FFFFFF" opacity="0.95"/>
+<path d="M 540 300 L 924 924 L 760 924 Z" fill="#0F2A3D" opacity="0.12"/>
+<line x1="540" y1="304" x2="540" y2="190" stroke="#0F2A3D" stroke-width="16" stroke-linecap="round"/>
+<path d="M 548 196 L 640 226 L 548 258 Z" fill="#F0408F"/>
 </g>
-<circle cx="512" cy="500" r="292" fill="none" stroke="#8E2147" stroke-width="6"/>
-<path d="M 268 742 L 316 742 L 316 818 L 268 818 L 292 780 Z" fill="#8E2147"/>
-<path d="M 756 742 L 708 742 L 708 818 L 756 818 L 732 780 Z" fill="#8E2147"/>
-<rect x="300" y="722" width="424" height="104" rx="10" fill="#B8325F" stroke="#FFF4E8" stroke-width="5"/>
-<text x="512" y="801" text-anchor="middle" font-family="Yellowtail" font-size="84" fill="#FFF4E8">Prep</text>
 </svg>
